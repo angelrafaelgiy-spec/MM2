@@ -1,0 +1,2170 @@
+<roblox version="4">
+  <Item class="Lighting" referent="0">
+    <Properties>
+      <string name="Name">Lighting</string>
+      <float name="Brightness">2.5</float>
+      <float name="ClockTime">15.5</float>
+    </Properties>
+  </Item>
+  <Item class="ReplicatedStorage" referent="1">
+    <Properties>
+      <string name="Name">ReplicatedStorage</string>
+    </Properties>
+    <Item class="Folder" referent="2">
+      <Properties>
+        <string name="Name">Compartido</string>
+      </Properties>
+      <Item class="ModuleScript" referent="3">
+        <Properties>
+          <string name="Name">Config</string>
+          <string name="Source"><![CDATA[--!strict
+-- Todo lo que querrás ajustar del juego está aquí.
+local Config = {}
+
+-- Crecimiento x10 SOLO dentro de Studio, para probar rápido. No afecta al juego publicado.
+Config.MULTIPLICADOR_PRUEBA_STUDIO = 10
+
+Config.PARCELAS = 10
+Config.RADIO_PARCELAS = 290
+Config.RADIO_OCEANO = 230
+Config.NIVEL_AGUA = -4
+Config.PESCA_RADIO_MIN = 190
+Config.PESCA_RADIO_MAX = 258
+
+Config.INVENTARIO_MAX = 60
+Config.MASA_PARA_ROMPER = 1000
+Config.VENTANA_PICADA = 1.6 -- segundos para reaccionar
+Config.PICADA_PERFECTA = 0.5
+
+Config.ETAPAS = {
+	{ nombre = "Cría", masa = 0 },
+	{ nombre = "Joven", masa = 100 },
+	{ nombre = "Adulto", masa = 400 },
+	{ nombre = "Coloso", masa = 1000 },
+	{ nombre = "LEVIATÁN", masa = 3000 },
+	{ nombre = "REY ABISAL", masa = 8000 },
+}
+
+Config.RAREZAS = {
+	{ nombre = "Común", peso = 60, masa = 5, color = Color3.fromRGB(200, 210, 220), huevo = 0 },
+	{ nombre = "Raro", peso = 25, masa = 14, color = Color3.fromRGB(80, 160, 255), huevo = 0 },
+	{ nombre = "Épico", peso = 10, masa = 38, color = Color3.fromRGB(190, 90, 255), huevo = 0.02 },
+	{ nombre = "Legendario", peso = 4, masa = 100, color = Color3.fromRGB(255, 185, 40), huevo = 0.12 },
+	{ nombre = "Mítico", peso = 1, masa = 300, color = Color3.fromRGB(255, 70, 110), huevo = 0.4 },
+}
+
+-- Cada elemento vence al indicado en "vence".
+Config.ELEMENTOS = {
+	Fuego = { color = Color3.fromRGB(255, 95, 30), vence = "Hielo" },
+	Hielo = { color = Color3.fromRGB(130, 225, 255), vence = "Abisal" },
+	Abisal = { color = Color3.fromRGB(110, 50, 200), vence = "Trueno" },
+	Trueno = { color = Color3.fromRGB(255, 225, 60), vence = "Veneno" },
+	Veneno = { color = Color3.fromRGB(110, 230, 70), vence = "Fuego" },
+} :: { [string]: { color: Color3, vence: string } }
+Config.ORDEN_ELEMENTOS = { "Fuego", "Hielo", "Abisal", "Trueno", "Veneno" }
+Config.COLOR_QUIMERA = Color3.fromRGB(255, 120, 220)
+
+-- Criaturas. Las tres últimas salen de huevos ("peso" = probabilidad relativa).
+Config.ESPECIES = {
+	Serpiente = { nombre = "Serpiente Abisal", lomo = Color3.fromRGB(25, 85, 120), vientre = Color3.fromRGB(150, 215, 205), crecimiento = 1, cuernos = 1, aletas = 1, peso = 0 },
+	Coral = { nombre = "Dragón de Coral", lomo = Color3.fromRGB(205, 60, 85), vientre = Color3.fromRGB(255, 200, 160), crecimiento = 1.25, cuernos = 1.7, aletas = 1.3, peso = 60 },
+	Glaciar = { nombre = "Titán Glaciar", lomo = Color3.fromRGB(215, 235, 250), vientre = Color3.fromRGB(110, 170, 230), crecimiento = 1.5, cuernos = 1.3, aletas = 1.9, peso = 30 },
+	Dorado = { nombre = "Leviatán Dorado", lomo = Color3.fromRGB(235, 165, 30), vientre = Color3.fromRGB(255, 240, 170), crecimiento = 2, cuernos = 2.2, aletas = 1.6, peso = 10 },
+} :: { [string]: { nombre: string, lomo: Color3, vientre: Color3, crecimiento: number, cuernos: number, aletas: number, peso: number } }
+Config.ORDEN_ESPECIES = { "Coral", "Glaciar", "Dorado" }
+
+Config.POSTURAS = { "Morder", "Embestir", "Defender" }
+Config.RONDA = 3
+Config.RONDAS_MAX = 12
+Config.PREPARACION_BATALLA = 3
+Config.HUEVO_POR_VICTORIA = 0.15
+
+-- Cinemática de escape (segundos desde el inicio)
+Config.ESCAPE = { rotura = 3, impacto = 5.4, camara = 9, fin = 9.6 }
+
+-- Pon aquí tus IDs ("rbxassetid://..."). Vacío = sin sonido.
+Config.SONIDOS = {
+	picada = "rbxasset://sounds/electronicpingshort.wav",
+	agua = "rbxasset://sounds/impact_water.mp3",
+	rugido = "",
+	cristal = "",
+	ola = "",
+}
+
+return Config
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="4">
+        <Properties>
+          <string name="Name">Peces</string>
+          <string name="Source"><![CDATA[--!strict
+-- Catálogo de peces. Lee ReplicatedStorage.Pescados (tus modelos).
+-- Opcional en cada pez: atributo "Rareza" (Común/Raro/Épico/Legendario/Mítico) y
+-- atributo "Elemento" (Fuego/Hielo/Abisal/Trueno/Veneno). También sirve meterlos en
+-- subcarpetas con el nombre de la rareza. Si no hay nada, los más grandes son más raros.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Config = require(script.Parent.Config)
+local Peces = {}
+
+export type Pez = { id: string, rareza: number, elemento: string, origen: Instance?, tamano: number }
+
+local EJEMPLOS = {
+	{ "Sardina Brasa", 1, "Fuego" }, { "Anchoa Polar", 1, "Hielo" }, { "Bagre Tóxico", 1, "Veneno" },
+	{ "Pez Chispa", 1, "Trueno" }, { "Pez Sombra", 1, "Abisal" }, { "Carpa Volcánica", 2, "Fuego" },
+	{ "Atún Glacial", 2, "Hielo" }, { "Anguila Voltio", 3, "Trueno" }, { "Rape del Vacío", 4, "Abisal" },
+	{ "Tiburón Magma", 5, "Fuego" },
+}
+
+local ACENTOS: { [string]: string } = {
+	["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u",
+	["Á"] = "a", ["É"] = "e", ["Í"] = "i", ["Ó"] = "o", ["Ú"] = "u",
+}
+local function normal(s: string): string
+	local r = s:lower()
+	for a, b in pairs(ACENTOS) do
+		r = (r:gsub(a, b))
+	end
+	return r
+end
+
+local RAREZA_POR_NOMBRE: { [string]: number } = {}
+for i, r in ipairs(Config.RAREZAS) do RAREZA_POR_NOMBRE[normal(r.nombre)] = i end
+local ELEMENTO_POR_NOMBRE: { [string]: string } = {}
+for _, e in ipairs(Config.ORDEN_ELEMENTOS) do ELEMENTO_POR_NOMBRE[normal(e)] = e end
+
+local function hash(s: string): number
+	local h = 7
+	for i = 1, #s do h = (h * 31 + s:byte(i)) % 1000003 end
+	return h
+end
+
+local function tamano(o: Instance): number
+	local m = 0
+	if o:IsA("Model") then
+		local s = o:GetExtentsSize()
+		m = math.max(s.X, s.Y, s.Z)
+	else
+		if o:IsA("BasePart") then m = math.max(o.Size.X, o.Size.Y, o.Size.Z) end
+		for _, d in ipairs(o:GetDescendants()) do
+			if d:IsA("BasePart") then m = math.max(m, d.Size.X, d.Size.Y, d.Size.Z) end
+		end
+	end
+	return math.floor(m * 10) / 10
+end
+
+function Peces.leer(carpeta: Instance?): { [string]: Pez }
+	local cat: { [string]: Pez } = {}
+	local sinRareza: { Pez } = {}
+	local function recorrer(c: Instance, rareza: number?)
+		for _, o in ipairs(c:GetChildren()) do
+			if o:IsA("Folder") then
+				recorrer(o, RAREZA_POR_NOMBRE[normal(o.Name)] or rareza)
+			elseif (o:IsA("Model") or o:IsA("BasePart") or o:IsA("Tool")) and not cat[o.Name] then
+				local ar, ae = o:GetAttribute("Rareza"), o:GetAttribute("Elemento")
+				local r = (if type(ar) == "string" then RAREZA_POR_NOMBRE[normal(ar)] else nil) or rareza
+				local e = if type(ae) == "string" then ELEMENTO_POR_NOMBRE[normal(ae)] else nil
+				local pez: Pez = {
+					id = o.Name, rareza = r or 0, origen = o, tamano = tamano(o),
+					elemento = e or Config.ORDEN_ELEMENTOS[hash(o.Name) % #Config.ORDEN_ELEMENTOS + 1],
+				}
+				cat[pez.id] = pez
+				if not r then table.insert(sinRareza, pez) end
+			end
+		end
+	end
+	if carpeta then recorrer(carpeta, nil) end
+	table.sort(sinRareza, function(a: Pez, b: Pez)
+		if a.tamano ~= b.tamano then return a.tamano < b.tamano end
+		return a.id < b.id
+	end)
+	for i, p in ipairs(sinRareza) do
+		local q = i / #sinRareza
+		p.rareza = if #sinRareza == 1 or q <= 0.5 then 1 elseif q <= 0.75 then 2 elseif q <= 0.88 then 3 elseif q <= 0.95 then 4 else 5
+	end
+	if next(cat) == nil then
+		for _, e in ipairs(EJEMPLOS) do
+			local id, r, el = e[1] :: string, e[2] :: number, e[3] :: string
+			cat[id] = { id = id, rareza = r, elemento = el, origen = nil, tamano = 1 }
+		end
+	end
+	return cat
+end
+
+local cache: { [string]: Pez }? = nil
+function Peces.catalogo(): { [string]: Pez }
+	local c = cache
+	if not c then
+		c = Peces.leer(ReplicatedStorage:WaitForChild("Pescados", 10))
+		cache = c
+	end
+	return c :: any
+end
+
+local function parteDePez(m: Model, tam: Vector3, cf: CFrame, color: Color3, esfera: boolean)
+	local p = Instance.new("Part")
+	p.Size, p.CFrame, p.Color = tam, cf, color
+	p.Material = Enum.Material.SmoothPlastic
+	if esfera then
+		local mesh = Instance.new("SpecialMesh")
+		mesh.MeshType = Enum.MeshType.Sphere
+		mesh.Parent = p
+	end
+	p.Parent = m
+	return p
+end
+
+-- Copia decorativa (anclada, sin scripts ni colisiones) con el largo pedido.
+function Peces.modelo(id: string, largo: number): Model?
+	local pez = Peces.catalogo()[id]
+	if not pez then return nil end
+	local m: Model
+	if pez.origen then
+		local c = pez.origen:Clone()
+		if c:IsA("Model") and not c:IsA("Tool") then
+			m = c
+		else
+			m = Instance.new("Model")
+			c.Parent = m
+			if c:IsA("Tool") then
+				for _, h in ipairs(c:GetChildren()) do h.Parent = m end
+				c:Destroy()
+			end
+		end
+	else
+		m = Instance.new("Model")
+		local color = Config.ELEMENTOS[pez.elemento].color
+		m.PrimaryPart = parteDePez(m, Vector3.new(0.7, 1, 2), CFrame.new(), color, true)
+		parteDePez(m, Vector3.new(0.15, 1, 0.6), CFrame.new(0, 0, 1.15), color:Lerp(Color3.new(), 0.3), false)
+		for _, x in ipairs({ -0.28, 0.28 }) do
+			parteDePez(m, Vector3.new(0.18, 0.18, 0.18), CFrame.new(x, 0.12, -0.65), Color3.new(), true)
+		end
+	end
+	for _, d in ipairs(m:GetDescendants()) do
+		if d:IsA("LuaSourceContainer") then
+			d:Destroy()
+		elseif d:IsA("BasePart") then
+			d.Anchored, d.CanCollide, d.CanTouch, d.CanQuery = true, false, false, false
+		end
+	end
+	local s = m:GetExtentsSize()
+	local mayor = math.max(s.X, s.Y, s.Z)
+	if mayor > 0.01 then m:ScaleTo(m:GetScale() * largo / mayor) end
+	return m
+end
+
+return Peces
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="5">
+        <Properties>
+          <string name="Name">Reglas</string>
+          <string name="Source"><![CDATA[--!strict
+-- Lógica pura (sin instancias): se prueba en tests/reglas.luau
+local Config = require(script.Parent.Config)
+local Reglas = {}
+
+function Reglas.datosNuevos()
+	return {
+		masa = 0,
+		especie = "Serpiente",
+		mutacion = "",
+		dieta = {} :: { [string]: number },
+		libre = false,
+		inventario = {} :: { [string]: number },
+		huevos = {} :: { [string]: number },
+		coronas = 0,
+		renacimientos = 0,
+	}
+end
+export type Datos = typeof(Reglas.datosNuevos())
+
+function Reglas.etapa(masa: number): number
+	local n = 1
+	for i, e in ipairs(Config.ETAPAS) do
+		if masa >= e.masa then n = i end
+	end
+	return n
+end
+
+function Reglas.longitud(masa: number): number
+	return math.min(6 + 1.05 * math.max(masa, 0) ^ 0.55, 150)
+end
+
+-- Mutación según la dieta: un elemento dominante, o Quimera si comió de todo.
+function Reglas.mutacion(dieta: { [string]: number }): string
+	local total, mejor, valor = 0, "", 0
+	for _, e in ipairs(Config.ORDEN_ELEMENTOS) do
+		local v = dieta[e] or 0
+		total += v
+		if v > valor then mejor, valor = e, v end
+	end
+	if total < 80 then return "" end
+	return if valor / total >= 0.4 then mejor else "Quimera"
+end
+
+function Reglas.ventaja(a: string, b: string): number
+	if a == "Quimera" then return 1.1 end
+	local e = Config.ELEMENTOS[a]
+	return if e and e.vence == b then 1.25 else 1
+end
+
+local VENCE = { Morder = "Embestir", Embestir = "Defender", Defender = "Morder" }
+
+function Reglas.golpe(masaA: number, masaB: number, posA: string, posB: string, mutA: string, mutB: string): number
+	local ratio = math.clamp(((masaA + 200) / (masaB + 200)) ^ 0.4, 0.65, 1.55)
+	local postura = if VENCE[posA] == posB then 1.7 elseif VENCE[posB] == posA then 0.45 else 1
+	return math.max(1, math.floor(14 * ratio * postura * Reglas.ventaja(mutA, mutB) + 0.5))
+end
+
+-- tirada en [0,1). "disponibles" son los índices de rareza que existen en el catálogo.
+function Reglas.rareza(tirada: number, suerte: number, disponibles: { [number]: boolean }): number
+	local total, ultimo = 0, 1
+	local pesos: { number } = {}
+	for i, r in ipairs(Config.RAREZAS) do
+		local p = if disponibles[i] then r.peso * (1 + suerte * (i - 1)) else 0
+		pesos[i] = p
+		total += p
+		if p > 0 then ultimo = i end
+	end
+	local x = tirada * total
+	for i, p in ipairs(pesos) do
+		if p > 0 and x < p then return i end
+		x -= p
+	end
+	return ultimo
+end
+
+function Reglas.especieDeHuevo(tirada: number): string
+	local x = tirada * 100
+	for _, id in ipairs(Config.ORDEN_ESPECIES) do
+		local p = Config.ESPECIES[id].peso
+		if x < p then return id end
+		x -= p
+	end
+	return Config.ORDEN_ESPECIES[1]
+end
+
+return Reglas
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Trayectorias</string>
+          <string name="Source"><![CDATA[--!strict
+-- Posición de la cabeza de cada monstruo en función del tiempo del servidor.
+-- Al ser determinista, todos los jugadores ven lo mismo sin gastar red.
+local Config = require(script.Parent.Config)
+local T = {}
+
+local function suave(x: number): number
+	x = math.clamp(x, 0, 1)
+	return x * x * (3 - 2 * x)
+end
+
+function T.parcela(i: number): CFrame
+	local a = (i - 1) / Config.PARCELAS * 2 * math.pi
+	local p = Vector3.new(math.cos(a), 0, math.sin(a)) * Config.RADIO_PARCELAS
+	return CFrame.lookAt(p, Vector3.new(0, 0, 0))
+end
+
+T.TAMANO_ACUARIO = Vector3.new(64, 30, 34)
+function T.centroAcuario(i: number): CFrame
+	return T.parcela(i) * CFrame.new(0, 17, 12)
+end
+
+function T.acuario(i: number, t: number): Vector3
+	local a = t * 0.5
+	return (T.centroAcuario(i) * CFrame.new(math.cos(a) * 22, math.sin(t * 0.7) * 5, math.sin(a) * 9)).Position
+end
+
+function T.oceano(semilla: number, t: number): Vector3
+	local r = 70 + (semilla % 5) * 24
+	local a = t * 16 / r + semilla
+	return Vector3.new(math.cos(a) * r, -12 + 18 * math.sin(t * 0.35 + semilla), math.sin(a) * r)
+end
+
+function T.puntoImpacto(i: number): Vector3
+	return T.parcela(i).Position.Unit * 110 + Vector3.new(0, Config.NIVEL_AGUA, 0)
+end
+
+function T.escape(i: number, semilla: number, t0: number, t: number): Vector3
+	local e = t - t0
+	local E = Config.ESCAPE
+	local centro = T.centroAcuario(i)
+	if e < E.rotura then
+		-- Tres embestidas contra el cristal: segundos 1, 2 y 3
+		local k = math.max(0, math.cos((e % 1) * 2 * math.pi))
+		local carga = (centro * CFrame.new(0, 0, 6 - 15 * k)).Position
+		return T.acuario(i, t):Lerp(carga, suave(e / 0.7))
+	end
+	local a, b = (centro * CFrame.new(0, 0, -9)).Position, T.puntoImpacto(i)
+	if e < E.impacto then
+		local p = (e - E.rotura) / (E.impacto - E.rotura)
+		return a:Lerp(b, p) + Vector3.new(0, 70 * 4 * p * (1 - p), 0)
+	end
+	local d = e - E.impacto
+	local hundido = b - T.parcela(i).Position.Unit * math.min(d * 14, 40) - Vector3.new(0, 26 * suave(d / 1.5), 0)
+	return hundido:Lerp(T.oceano(semilla, t), suave(d / (E.fin - E.impacto)))
+end
+
+function T.centroBatalla(puesto: number): Vector3
+	local a = puesto * math.pi / 2 + math.pi / 4
+	return Vector3.new(math.cos(a) * 95, 0, math.sin(a) * 95)
+end
+
+function T.batalla(puesto: number, lado: number, semilla: number, t0: number, t: number): Vector3
+	local e = t - t0
+	local r = Config.RONDA
+	local k = 0
+	if e > Config.PREPARACION_BATALLA + r / 2 then
+		local f = ((e - Config.PREPARACION_BATALLA) % r)
+		local d = math.min(f, r - f)
+		k = math.exp(-(d / 0.4) ^ 2)
+	end
+	local a = e * 0.4 + (if lado == 2 then math.pi else 0)
+	local radio = 42 - 30 * k
+	local p = T.centroBatalla(puesto) + Vector3.new(math.cos(a) * radio, -1 + 9 * k, math.sin(a) * radio)
+	return T.oceano(semilla, t):Lerp(p, suave(e / Config.PREPARACION_BATALLA))
+end
+
+return T
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+    <Item class="Folder" referent="7">
+      <Properties>
+        <string name="Name">Pescados</string>
+      </Properties>
+    </Item>
+  </Item>
+  <Item class="ServerScriptService" referent="8">
+    <Properties>
+      <string name="Name">ServerScriptService</string>
+    </Properties>
+    <Item class="Folder" referent="9">
+      <Properties>
+        <string name="Name">Leviathan</string>
+      </Properties>
+      <Item class="ModuleScript" referent="10">
+        <Properties>
+          <string name="Name">Batallas</string>
+          <string name="Source"><![CDATA[--!strict
+-- Combates por rondas: Morder > Embestir > Defender > Morder.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Reglas = require(Compartido:WaitForChild("Reglas"))
+local Batallas = {}
+
+export type Luchador = {
+	jugador: Player?, -- nil = bestia salvaje
+	nombre: string,
+	masa: number,
+	mutacion: string,
+	ficha: Instance, -- carpeta con los atributos que dibujan los clientes
+	vida: number?,
+	postura: string?,
+	abandono: boolean?,
+}
+
+local ocupados: { [number]: boolean } = {}
+
+function Batallas.hayPuesto(): boolean
+	for i = 1, 4 do
+		if not ocupados[i] then return true end
+	end
+	return false
+end
+
+function Batallas.elegir(l: Luchador, postura: any)
+	if type(postura) == "string" and table.find(Config.POSTURAS, postura) then l.postura = postura end
+end
+
+-- Corre toda la batalla (se suspende). alTerminar(ganador, perdedor).
+function Batallas.luchar(a: Luchador, b: Luchador, avisar: (Player, string, any) -> (), alTerminar: (Luchador, Luchador) -> ())
+	local puesto = 0
+	for i = 1, 4 do
+		if not ocupados[i] then puesto = i; break end
+	end
+	if puesto == 0 then return end
+	ocupados[puesto] = true
+	local t0 = workspace:GetServerTimeNow()
+	local ambos = { a, b }
+	for lado, l in ipairs(ambos) do
+		l.vida, l.postura = 100, nil
+		l.ficha:SetAttribute("T0", t0)
+		l.ficha:SetAttribute("Puesto", puesto)
+		l.ficha:SetAttribute("Lado", lado)
+		l.ficha:SetAttribute("Vida", 100)
+		l.ficha:SetAttribute("Estado", "Batalla")
+		if l.jugador then
+			local rival = ambos[3 - lado]
+			avisar(l.jugador, "BatallaInicio", { rival = rival.nombre, mutacion = rival.mutacion, t0 = t0 })
+		end
+	end
+	task.wait(Config.PREPARACION_BATALLA)
+	for ronda = 1, Config.RONDAS_MAX do
+		for _, l in ipairs(ambos) do l.postura = nil end
+		-- Espera absoluta para no desfasarse de la animación
+		task.wait(math.max(0, t0 + Config.PREPARACION_BATALLA + ronda * Config.RONDA - workspace:GetServerTimeNow()))
+		if a.abandono or b.abandono then break end
+		local pa = a.postura or Config.POSTURAS[math.random(3)]
+		local pb = b.postura or Config.POSTURAS[math.random(3)]
+		local da = Reglas.golpe(a.masa, b.masa, pa, pb, a.mutacion, b.mutacion)
+		local db = Reglas.golpe(b.masa, a.masa, pb, pa, b.mutacion, a.mutacion)
+		a.vida, b.vida = math.max(0, a.vida :: number - db), math.max(0, b.vida :: number - da)
+		a.ficha:SetAttribute("Vida", a.vida)
+		b.ficha:SetAttribute("Vida", b.vida)
+		if a.jugador then avisar(a.jugador, "BatallaRonda", { mia = pa, suya = pb, hago = da, recibo = db, miVida = a.vida, suVida = b.vida }) end
+		if b.jugador then avisar(b.jugador, "BatallaRonda", { mia = pb, suya = pa, hago = db, recibo = da, miVida = b.vida, suVida = a.vida }) end
+		if a.vida == 0 or b.vida == 0 then break end
+	end
+	local ganaA: boolean
+	if a.abandono then ganaA = false
+	elseif b.abandono then ganaA = true
+	elseif a.vida ~= b.vida then ganaA = (a.vida :: number) > (b.vida :: number)
+	else ganaA = math.random() < 0.5 end
+	ocupados[puesto] = nil
+	if ganaA then alTerminar(a, b) else alTerminar(b, a) end
+end
+
+return Batallas
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="11">
+        <Properties>
+          <string name="Name">Datos</string>
+          <string name="Source"><![CDATA[--!strict
+local DataStoreService = game:GetService("DataStoreService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Reglas = require(ReplicatedStorage:WaitForChild("Compartido"):WaitForChild("Reglas"))
+local Datos = { pendientes = 0 }
+
+local okStore, store = pcall(function()
+	return DataStoreService:GetDataStore("Leviathan_v1")
+end)
+
+-- Devuelve los datos y si es seguro guardarlos después.
+function Datos.cargar(userId: number): (Reglas.Datos, boolean)
+	local datos = Reglas.datosNuevos()
+	-- En Studio nunca se toca el guardado real (allí se crece x10)
+	if not okStore or RunService:IsStudio() then return datos, false end
+	for intento = 1, 3 do
+		local ok, r = pcall(function()
+			return (store :: any):GetAsync("j_" .. userId)
+		end)
+		if ok then
+			if type(r) == "table" then
+				for k, v in pairs(datos :: any) do
+					if type(r[k]) == type(v) then (datos :: any)[k] = r[k] end
+				end
+			end
+			return datos, true
+		end
+		task.wait(intento)
+	end
+	warn("[Leviathan] No se pudieron cargar los datos; esta sesión no se guardará.")
+	return datos, false
+end
+
+function Datos.guardar(userId: number, datos: Reglas.Datos)
+	Datos.pendientes += 1
+	for intento = 1, 3 do
+		local ok, err = pcall(function()
+			(store :: any):UpdateAsync("j_" .. userId, function()
+				return datos
+			end)
+		end)
+		if ok then break end
+		warn("[Leviathan] Error al guardar:", err)
+		task.wait(intento)
+	end
+	Datos.pendientes -= 1
+end
+
+return Datos
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
+          <string name="Name">Mundo</string>
+          <string name="Source"><![CDATA[--!strict
+-- Construye el océano, las islas y los acuarios al iniciar el servidor.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+local Mundo = {}
+
+export type Parcela = { indice: number, cf: CFrame, aparicion: SpawnLocation, letrero: TextLabel, frente: Part, agua: Part, dueno: Player? }
+Mundo.parcelas = {} :: { Parcela }
+
+local function parte(padre: Instance, nombre: string, tam: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
+	local p = Instance.new("Part")
+	p.Name, p.Size, p.CFrame, p.Color, p.Material = nombre, tam, cf, color, material
+	p.Anchored = true
+	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = padre
+	return p
+end
+
+function Mundo.terreno()
+	local terreno = workspace.Terrain
+	local R = Config.RADIO_OCEANO
+	terreno:FillCylinder(CFrame.new(0, -40, 0), 80, 385, Enum.Material.Sand)
+	terreno:FillCylinder(CFrame.new(0, -28, 0), 60, R, Enum.Material.Air)
+	local alto = 60 + Config.NIVEL_AGUA
+	terreno:FillCylinder(CFrame.new(0, Config.NIVEL_AGUA - alto / 2, 0), alto, R, Enum.Material.Water)
+	terreno.WaterColor = Color3.fromRGB(15, 110, 150)
+	terreno.WaterTransparency = 0.6
+	terreno.WaterWaveSize = 0.35
+	local azar = Random.new(7)
+	for i = 1, 44 do -- acantilados que cierran el mapa
+		local a = i / 44 * 2 * math.pi
+		terreno:FillBall(Vector3.new(math.cos(a) * 385, azar:NextNumber(0, 22), math.sin(a) * 385), azar:NextNumber(30, 46), Enum.Material.Rock)
+	end
+end
+
+function Mundo.crearParcela(i: number, padre: Instance): Parcela
+	local cf = T.parcela(i)
+	local m = Instance.new("Model")
+	m.Name = "Parcela" .. i
+	local madera, metal = Color3.fromRGB(120, 82, 52), Color3.fromRGB(45, 55, 70)
+	parte(m, "Base", Vector3.new(90, 2, 80), cf * CFrame.new(0, 1, 0), Color3.fromRGB(205, 200, 185), Enum.Material.Slate)
+	parte(m, "Muelle", Vector3.new(16, 1, 46), cf * CFrame.new(0, 1.5, -60), madera, Enum.Material.WoodPlanks)
+
+	local tam = T.TAMANO_ACUARIO
+	local c = T.centroAcuario(i)
+	local function cristal(nombre: string, t: Vector3, pos: CFrame): Part
+		local p = parte(m, nombre, t, c * pos, Color3.fromRGB(170, 225, 240), Enum.Material.SmoothPlastic)
+		p.Transparency = 0.75
+		return p
+	end
+	local frente = cristal("Frente", Vector3.new(tam.X, tam.Y, 1), CFrame.new(0, 0, -tam.Z / 2))
+	cristal("Fondo", Vector3.new(tam.X, tam.Y, 1), CFrame.new(0, 0, tam.Z / 2))
+	cristal("LadoA", Vector3.new(1, tam.Y, tam.Z), CFrame.new(-tam.X / 2, 0, 0))
+	cristal("LadoB", Vector3.new(1, tam.Y, tam.Z), CFrame.new(tam.X / 2, 0, 0))
+	for _, x in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -1, 1 }) do
+			parte(m, "Columna", Vector3.new(3, tam.Y + 3, 3), c * CFrame.new(x * tam.X / 2, 1.5, z * tam.Z / 2), metal, Enum.Material.Metal)
+		end
+	end
+	local agua = parte(m, "Agua", Vector3.new(tam.X - 1, tam.Y - 3, tam.Z - 1), c * CFrame.new(0, -1.5, 0), Color3.fromRGB(40, 140, 190), Enum.Material.SmoothPlastic)
+	agua.Transparency, agua.CanCollide, agua.CanQuery, agua.CastShadow = 0.72, false, false, false
+	parte(m, "Arena", Vector3.new(tam.X - 1, 0.6, tam.Z - 1), c * CFrame.new(0, -tam.Y / 2 + 0.3, 0), Color3.fromRGB(225, 205, 150), Enum.Material.Sand)
+
+	local cartel = parte(m, "Cartel", Vector3.new(36, 6, 1), c * CFrame.new(0, tam.Y / 2 + 3, -tam.Z / 2), metal, Enum.Material.Metal)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 20
+	gui.Parent = cartel
+	local texto = Instance.new("TextLabel")
+	texto.Size = UDim2.fromScale(1, 1)
+	texto.BackgroundTransparency = 1
+	texto.TextScaled = true
+	texto.Font = Enum.Font.FredokaOne
+	texto.TextColor3 = Color3.new(1, 1, 1)
+	texto.Text = "Acuario libre"
+	texto.Parent = gui
+
+	local s = Instance.new("SpawnLocation")
+	s.Name = "Aparicion"
+	s.Size = Vector3.new(10, 0.4, 10)
+	s.CFrame = cf * CFrame.new(0, 2.2, -24)
+	s.Anchored, s.Neutral, s.Duration = true, true, 0
+	s.Color = Color3.fromRGB(70, 190, 200)
+	s.Material = Enum.Material.Neon
+	s.Parent = m
+	m.Parent = padre
+	return { indice = i, cf = cf, aparicion = s, letrero = texto, frente = frente, agua = agua, dueno = nil }
+end
+
+function Mundo.cristalRoto(p: Parcela, roto: boolean)
+	p.frente.Transparency = if roto then 1 else 0.75
+	p.frente.CanCollide = not roto
+	p.agua.Transparency = if roto then 1 else 0.72
+end
+
+function Mundo.iniciar()
+	Mundo.terreno()
+	local c = Instance.new("Folder")
+	c.Name = "Parcelas"
+	for i = 1, Config.PARCELAS do
+		table.insert(Mundo.parcelas, Mundo.crearParcela(i, c))
+	end
+	c.Parent = workspace
+end
+
+function Mundo.asignar(j: Player): Parcela?
+	for _, p in ipairs(Mundo.parcelas) do
+		if not p.dueno then
+			p.dueno = j
+			p.letrero.Text = "Acuario de " .. j.DisplayName
+			return p
+		end
+	end
+	return nil
+end
+
+function Mundo.liberar(p: Parcela)
+	p.dueno = nil
+	p.letrero.Text = "Acuario libre"
+	Mundo.cristalRoto(p, false)
+end
+
+return Mundo
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="Script" referent="13">
+        <Properties>
+          <string name="Name">Principal</string>
+          <token name="RunContext">0</token>
+          <string name="Source"><![CDATA[--!strict
+-- Autoridad del juego: el cliente solo pide acciones; aquí se valida todo.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Reglas = require(Compartido:WaitForChild("Reglas"))
+local Peces = require(Compartido:WaitForChild("Peces"))
+local Datos = require(script.Parent:WaitForChild("Datos"))
+local Mundo = require(script.Parent:WaitForChild("Mundo"))
+local Batallas = require(script.Parent:WaitForChild("Batallas"))
+
+type Pesca = { pica: number? }
+type Sesion = {
+	jugador: Player, datos: Reglas.Datos, guardable: boolean,
+	parcela: Mundo.Parcela, ficha: Folder, estado: string,
+	pesca: Pesca?, luchador: Batallas.Luchador?,
+	retoDe: Player?, retoHasta: number, proximoReto: number,
+	fichas: number, ultimaAccion: number,
+}
+
+local sesiones: { [Player]: Sesion } = {}
+local azar = Random.new()
+local multiplicador = if RunService:IsStudio() then Config.MULTIPLICADOR_PRUEBA_STUDIO else 1
+
+Mundo.iniciar()
+local fichas = Instance.new("Folder")
+fichas.Name = "Monstruos"
+fichas.Parent = workspace
+
+local remotos = Instance.new("Folder")
+remotos.Name = "Remotos"
+local Accion = Instance.new("RemoteEvent")
+Accion.Name = "Accion"
+Accion.Parent = remotos
+local Evento = Instance.new("RemoteEvent")
+Evento.Name = "Evento"
+Evento.Parent = remotos
+remotos.Parent = ReplicatedStorage
+
+local catalogo = Peces.catalogo()
+local porRareza: { { string } } = {}
+local disponibles: { [number]: boolean } = {}
+for i in ipairs(Config.RAREZAS) do porRareza[i] = {} end
+for id, pez in pairs(catalogo) do
+	table.insert(porRareza[pez.rareza], id)
+	disponibles[pez.rareza] = true
+end
+
+local function avisar(j: Player, tipo: string, datos: any)
+	if j.Parent then Evento:FireClient(j, tipo, datos) end
+end
+local function mensaje(j: Player, texto: string)
+	avisar(j, "Mensaje", texto)
+end
+
+local function actualizarRey()
+	local rey: Sesion? = nil
+	for _, s in pairs(sesiones) do
+		if s.datos.coronas > 0 and (not rey or s.datos.coronas > rey.datos.coronas
+			or (s.datos.coronas == rey.datos.coronas and s.datos.masa > rey.datos.masa)) then
+			rey = s
+		end
+	end
+	for _, s in pairs(sesiones) do
+		local es = s == rey
+		if es and not s.ficha:GetAttribute("Rey") then
+			Evento:FireAllClients("Mensaje", "👑 " .. s.jugador.DisplayName .. " es el REY DEL OCÉANO")
+		end
+		s.ficha:SetAttribute("Rey", es)
+	end
+end
+
+local function sincronizar(s: Sesion)
+	local d = s.datos
+	local f = s.ficha
+	f:SetAttribute("Masa", d.masa)
+	f:SetAttribute("Especie", d.especie)
+	f:SetAttribute("Mutacion", d.mutacion)
+	f:SetAttribute("Estado", s.estado)
+	local ls = s.jugador:FindFirstChild("leaderstats")
+	if ls then
+		(ls:FindFirstChild("Masa") :: IntValue).Value = math.floor(d.masa);
+		(ls:FindFirstChild("Coronas") :: IntValue).Value = d.coronas
+	end
+	avisar(s.jugador, "Estado", {
+		masa = d.masa, especie = d.especie, mutacion = d.mutacion, dieta = d.dieta, estado = s.estado,
+		inventario = d.inventario, huevos = d.huevos, coronas = d.coronas, renacimientos = d.renacimientos,
+	})
+end
+
+local function radio(j: Player): number?
+	local c = j.Character
+	local h = c and c:FindFirstChildOfClass("Humanoid")
+	if not c or not h or h.Health <= 0 then return nil end
+	local p = c:GetPivot().Position
+	return Vector3.new(p.X, 0, p.Z).Magnitude
+end
+
+local function enOrilla(j: Player): boolean
+	local r = radio(j)
+	return r ~= nil and r >= Config.PESCA_RADIO_MIN and r <= Config.PESCA_RADIO_MAX
+end
+
+local function contar(inv: { [string]: number }): number
+	local n = 0
+	for _, c in pairs(inv) do n += c end
+	return n
+end
+
+local function darHuevo(s: Sesion)
+	local id = Reglas.especieDeHuevo(azar:NextNumber())
+	s.datos.huevos[id] = (s.datos.huevos[id] or 0) + 1
+	Evento:FireAllClients("Mensaje", "🥚 ¡" .. s.jugador.DisplayName .. " consiguió un huevo de " .. Config.ESPECIES[id].nombre .. "!")
+end
+
+local acciones: { [string]: (Sesion, any) -> () } = {}
+
+function acciones.Lanzar(s: Sesion)
+	if s.pesca or s.estado == "Batalla" then return end
+	if not enOrilla(s.jugador) then return mensaje(s.jugador, "Acércate a la orilla del océano para pescar") end
+	if contar(s.datos.inventario) >= Config.INVENTARIO_MAX then return mensaje(s.jugador, "Cubo lleno: ¡alimenta a tu monstruo!") end
+	local p: Pesca = { pica = nil }
+	s.pesca = p
+	avisar(s.jugador, "Lanzado", nil)
+	task.delay(azar:NextNumber(1.2, 3), function()
+		if s.pesca ~= p then return end
+		p.pica = os.clock()
+		avisar(s.jugador, "Pica", nil)
+		task.delay(Config.VENTANA_PICADA + 0.5, function()
+			if s.pesca == p then
+				s.pesca = nil
+				avisar(s.jugador, "Captura", { ok = false, texto = "Se escapó..." })
+			end
+		end)
+	end)
+end
+
+function acciones.Tirar(s: Sesion)
+	local p = s.pesca
+	if not p then return end
+	s.pesca = nil
+	if not p.pica then return avisar(s.jugador, "Captura", { ok = false, texto = "¡Demasiado pronto!" }) end
+	local reaccion = os.clock() - p.pica - math.min(s.jugador:GetNetworkPing() * 2, 0.4)
+	if reaccion > Config.VENTANA_PICADA or not enOrilla(s.jugador) then
+		return avisar(s.jugador, "Captura", { ok = false, texto = "Se escapó..." })
+	end
+	local perfecta = reaccion <= Config.PICADA_PERFECTA
+	local suerte = 0.08 * (Reglas.etapa(s.datos.masa) - 1) + (if perfecta then 0.35 else 0) + (if s.ficha:GetAttribute("Rey") then 0.25 else 0)
+	local r = Reglas.rareza(azar:NextNumber(), suerte, disponibles)
+	local lista = porRareza[r]
+	local id = lista[azar:NextInteger(1, #lista)]
+	s.datos.inventario[id] = (s.datos.inventario[id] or 0) + 1
+	avisar(s.jugador, "Captura", { ok = true, id = id, perfecta = perfecta })
+	if azar:NextNumber() < Config.RAREZAS[r].huevo then darHuevo(s) end
+	sincronizar(s)
+end
+
+function acciones.Alimentar(s: Sesion, cual: any)
+	if s.estado ~= "Acuario" and s.estado ~= "Oceano" then return end
+	local d = s.datos
+	local c = s.jugador.Character
+	if not c or not radio(s.jugador) then return end
+	if s.estado == "Acuario" and (c:GetPivot().Position - s.parcela.cf.Position).Magnitude > 75 then
+		return mensaje(s.jugador, "Ve junto a tu acuario para alimentarlo")
+	end
+	local comidos: { string } = {}
+	local etapaAntes = Reglas.etapa(d.masa)
+	local factor = multiplicador * Config.ESPECIES[d.especie].crecimiento * (1 + 0.1 * d.renacimientos)
+	local function comer(id: string, n: number)
+		local pez = catalogo[id]
+		d.inventario[id] = if (d.inventario[id] or 0) > n then d.inventario[id] - n else nil :: any
+		if not pez then return end -- pez que ya no existe en el juego
+		local m = Config.RAREZAS[pez.rareza].masa * n
+		d.masa += m * factor
+		d.dieta[pez.elemento] = (d.dieta[pez.elemento] or 0) + m * multiplicador
+		for _ = 1, math.min(n, 8 - #comidos) do table.insert(comidos, id) end
+	end
+	if cual == "TODO" then
+		for id, n in pairs(table.clone(d.inventario)) do comer(id, n) end
+	elseif type(cual) == "string" and (d.inventario[cual] or 0) > 0 then
+		comer(cual, 1)
+	end
+	if #comidos == 0 then return mensaje(s.jugador, "No tienes peces: ¡ve a pescar!") end
+	Evento:FireAllClients("Comer", { ficha = s.ficha.Name, desde = c:GetPivot().Position, peces = comidos })
+
+	local etapa = Reglas.etapa(d.masa)
+	if etapa > etapaAntes then
+		Evento:FireAllClients("Mensaje", "🦈 El monstruo de " .. s.jugador.DisplayName .. " ahora es " .. Config.ETAPAS[etapa].nombre)
+	end
+	-- La mutación se decide al subir de etapa, o en cuanto hay dieta suficiente la primera vez
+	if etapa > etapaAntes or d.mutacion == "" then
+		local m = Reglas.mutacion(d.dieta)
+		if m ~= d.mutacion then
+			d.mutacion = m
+			avisar(s.jugador, "Mutacion", m)
+		end
+	end
+	sincronizar(s)
+	actualizarRey()
+end
+
+function acciones.Romper(s: Sesion)
+	if s.estado ~= "Acuario" then return end
+	if s.datos.masa < Config.MASA_PARA_ROMPER then return mensaje(s.jugador, "Tu monstruo aún es demasiado pequeño") end
+	s.estado = "Rompiendo"
+	s.datos.libre = true
+	local t0 = workspace:GetServerTimeNow() + 0.3 -- margen para que llegue a todos
+	s.ficha:SetAttribute("T0", t0)
+	sincronizar(s)
+	Evento:FireAllClients("Escape", { ficha = s.ficha.Name, dueno = s.jugador.UserId, nombre = s.jugador.DisplayName, parcela = s.parcela.indice, t0 = t0 })
+	task.delay(0.3 + Config.ESCAPE.rotura, function()
+		if sesiones[s.jugador] == s then Mundo.cristalRoto(s.parcela, true) end
+	end)
+	task.delay(0.3 + Config.ESCAPE.fin, function()
+		if sesiones[s.jugador] == s then
+			s.estado = "Oceano"
+			sincronizar(s)
+		end
+	end)
+end
+
+function acciones.Incubar(s: Sesion, id: any)
+	if type(id) ~= "string" or (s.estado ~= "Oceano" and s.estado ~= "Acuario") then return end
+	local d = s.datos
+	local n = d.huevos[id]
+	if not Config.ESPECIES[id] or not n or n < 1 then return end
+	d.huevos[id] = if n > 1 then n - 1 else nil :: any
+	d.especie, d.masa, d.mutacion, d.dieta, d.libre = id, 0, "", {}, false
+	d.renacimientos += 1
+	s.estado = "Acuario"
+	Mundo.cristalRoto(s.parcela, false)
+	sincronizar(s)
+	actualizarRey()
+	Evento:FireAllClients("Mensaje", "🐣 Nació un " .. Config.ESPECIES[id].nombre .. " en el acuario de " .. s.jugador.DisplayName)
+end
+
+local function luchadorDe(s: Sesion): Batallas.Luchador
+	return { jugador = s.jugador, nombre = s.jugador.DisplayName, masa = s.datos.masa, mutacion = s.datos.mutacion, ficha = s.ficha }
+end
+
+local function pelear(s: Sesion, rival: Sesion?)
+	if not Batallas.hayPuesto() then return mensaje(s.jugador, "Todas las arenas están ocupadas, espera un momento") end
+	local a: Batallas.Luchador = luchadorDe(s)
+	local b: Batallas.Luchador
+	if rival then
+		b = luchadorDe(rival)
+	else
+		local f = Instance.new("Folder")
+		f.Name = "Bestia" .. s.jugador.UserId
+		local masa = s.datos.masa * azar:NextNumber(0.6, 1.05)
+		local mut = Config.ORDEN_ELEMENTOS[azar:NextInteger(1, #Config.ORDEN_ELEMENTOS)]
+		f:SetAttribute("Dueno", "Bestia Salvaje")
+		f:SetAttribute("Especie", "Serpiente")
+		f:SetAttribute("Mutacion", mut)
+		f:SetAttribute("Masa", masa)
+		f:SetAttribute("Semilla", azar:NextInteger(20, 40))
+		f:SetAttribute("Parcela", 1)
+		f:SetAttribute("Estado", "Oceano")
+		f.Parent = fichas
+		b = { jugador = nil, nombre = "Bestia Salvaje", masa = masa, mutacion = mut, ficha = f :: Instance } :: Batallas.Luchador
+	end
+	local participantes: { [Batallas.Luchador]: Sesion } = { [a] = s }
+	if rival then participantes[b] = rival end
+	for l, x in pairs(participantes) do
+		x.estado, x.luchador, x.pesca, x.retoDe = "Batalla", l, nil, nil
+	end
+	task.spawn(Batallas.luchar, a, b, avisar, function(gana: Batallas.Luchador, pierde: Batallas.Luchador)
+		for l, x in pairs(participantes) do
+			x.luchador = nil
+			if sesiones[x.jugador] == x then
+				x.estado = "Oceano"
+				local premio = 0
+				if l == gana then
+					premio = math.floor(math.min(pierde.masa * 0.05, 200))
+					x.datos.masa += premio
+					if rival then x.datos.coronas += 1 end
+					if azar:NextNumber() < Config.HUEVO_POR_VICTORIA then darHuevo(x) end
+				end
+				avisar(x.jugador, "BatallaFin", { gane = l == gana, premio = premio, corona = rival ~= nil })
+				sincronizar(x)
+			end
+		end
+		if not rival then b.ficha:Destroy() end
+		actualizarRey()
+	end)
+	-- luchar() ya fijó T0/Puesto/Lado; ahora se avisa a cada cliente del nuevo estado
+	for _, x in pairs(participantes) do sincronizar(x) end
+end
+
+function acciones.Bestia(s: Sesion)
+	if s.estado ~= "Oceano" then return mensaje(s.jugador, "Primero libera a tu monstruo en el océano") end
+	pelear(s, nil)
+end
+
+function acciones.Retar(s: Sesion, userId: any)
+	if type(userId) ~= "number" then return end
+	if s.estado ~= "Oceano" then return mensaje(s.jugador, "Primero libera a tu monstruo en el océano") end
+	if os.clock() < s.proximoReto then return mensaje(s.jugador, "Espera un poco antes de retar otra vez") end
+	local j = Players:GetPlayerByUserId(userId)
+	local r = j and sesiones[j]
+	if not r or r == s or r.estado ~= "Oceano" then return mensaje(s.jugador, "Ese monstruo no está disponible") end
+	if r.retoDe and os.clock() < r.retoHasta then return mensaje(s.jugador, "Ya tiene otro reto pendiente") end
+	s.proximoReto = os.clock() + 15
+	r.retoDe, r.retoHasta = s.jugador, os.clock() + 15
+	avisar(r.jugador, "Reto", { nombre = s.jugador.DisplayName, masa = s.datos.masa })
+	mensaje(s.jugador, "Reto enviado a " .. r.jugador.DisplayName)
+end
+
+function acciones.Responder(s: Sesion, acepta: any)
+	local de = s.retoDe
+	s.retoDe = nil
+	if not de or os.clock() > s.retoHasta + 1 then return end
+	local r = sesiones[de]
+	if not r then return end
+	if acepta ~= true then return mensaje(de, s.jugador.DisplayName .. " rechazó el reto") end
+	if s.estado == "Oceano" and r.estado == "Oceano" then
+		pelear(r, s)
+	else
+		mensaje(s.jugador, "El rival ya no está disponible")
+	end
+end
+
+function acciones.Postura(s: Sesion, p: any)
+	if s.luchador then Batallas.elegir(s.luchador, p) end
+end
+
+function acciones.Listo(s: Sesion)
+	sincronizar(s)
+end
+
+Accion.OnServerEvent:Connect(function(j: Player, nombre: any, dato: any)
+	local s = sesiones[j]
+	if not s or type(nombre) ~= "string" then return end
+	-- Límite: ráfaga de 10 acciones, 6 por segundo sostenidas
+	local ahora = os.clock()
+	s.fichas = math.min(10, s.fichas + (ahora - s.ultimaAccion) * 6)
+	s.ultimaAccion = ahora
+	if s.fichas < 1 then return end
+	s.fichas -= 1
+	local f = acciones[nombre]
+	if f then f(s, dato) end
+end)
+
+local entrando: { [Player]: boolean } = {}
+local function entrar(j: Player)
+	if entrando[j] or sesiones[j] then return end
+	entrando[j] = true
+	local parcela = Mundo.asignar(j)
+	if not parcela then
+		(j :: any):Kick("No quedan acuarios libres en este servidor. Limita los jugadores a " .. Config.PARCELAS .. ".")
+		entrando[j] = nil
+		return
+	end
+	j.RespawnLocation = parcela.aparicion
+	local function colocar(c: Model)
+		task.wait(0.1)
+		if c.Parent then c:PivotTo(parcela.aparicion.CFrame * CFrame.new(0, 4, 0)) end
+	end
+	j.CharacterAdded:Connect(colocar)
+	if j.Character then task.spawn(colocar, j.Character) end
+
+	local datos, guardable = Datos.cargar(j.UserId)
+	entrando[j] = nil
+	if not j.Parent then return Mundo.liberar(parcela) end
+
+	local ls = Instance.new("Folder")
+	ls.Name = "leaderstats"
+	for _, n in ipairs({ "Masa", "Coronas" }) do
+		local v = Instance.new("IntValue")
+		v.Name = n
+		v.Parent = ls
+	end
+	ls.Parent = j
+
+	local f = Instance.new("Folder")
+	f.Name = "M" .. j.UserId
+	f:SetAttribute("Dueno", j.DisplayName)
+	f:SetAttribute("UserId", j.UserId)
+	f:SetAttribute("Parcela", parcela.indice)
+	f:SetAttribute("Semilla", parcela.indice)
+	local s: Sesion = {
+		jugador = j, datos = datos, guardable = guardable, parcela = parcela, ficha = f,
+		estado = if datos.libre then "Oceano" else "Acuario",
+		pesca = nil, luchador = nil, retoDe = nil, retoHasta = 0, proximoReto = 0,
+		fichas = 10, ultimaAccion = os.clock(),
+	}
+	if not Config.ESPECIES[datos.especie] then datos.especie = "Serpiente" end
+	sesiones[j] = s
+	Mundo.cristalRoto(parcela, datos.libre)
+	sincronizar(s)
+	f.Parent = fichas
+	actualizarRey()
+end
+
+local function salir(j: Player)
+	local s = sesiones[j]
+	if not s then return end
+	sesiones[j] = nil
+	if s.luchador then s.luchador.abandono = true end
+	Mundo.liberar(s.parcela)
+	s.ficha:Destroy()
+	actualizarRey()
+	if s.guardable then Datos.guardar(j.UserId, s.datos) end
+end
+
+Players.PlayerAdded:Connect(entrar)
+Players.PlayerRemoving:Connect(salir)
+for _, j in ipairs(Players:GetPlayers()) do task.spawn(entrar, j) end
+
+task.spawn(function()
+	while true do
+		task.wait(120)
+		for _, s in pairs(table.clone(sesiones)) do
+			if s.guardable and sesiones[s.jugador] == s then Datos.guardar(s.jugador.UserId, s.datos) end
+		end
+	end
+end)
+
+game:BindToClose(function()
+	for _, s in pairs(sesiones) do
+		if s.guardable then task.spawn(Datos.guardar, s.jugador.UserId, s.datos) end
+	end
+	-- Incluye los guardados de quienes acaban de salir
+	local limite = os.clock() + 25
+	while Datos.pendientes > 0 and os.clock() < limite do task.wait(0.1) end
+end)
+]]></string>
+        </Properties>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="StarterPlayer" referent="14">
+    <Properties>
+      <string name="Name">StarterPlayer</string>
+    </Properties>
+    <Item class="StarterPlayerScripts" referent="15">
+      <Properties>
+        <string name="Name">StarterPlayerScripts</string>
+      </Properties>
+      <Item class="Folder" referent="16">
+        <Properties>
+          <string name="Name">LeviathanCliente</string>
+        </Properties>
+        <Item class="ModuleScript" referent="17">
+          <Properties>
+            <string name="Name">Cinematica</string>
+            <string name="Source"><![CDATA[--!strict
+-- La escena estrella: embestidas → cristal roto → salto → ola gigante.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+local Efectos = require(script.Parent:WaitForChild("Efectos"))
+local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
+
+local Cinematica = {}
+local activa: (() -> ())? = nil
+
+function Cinematica.saltar()
+	if activa then activa() end
+end
+
+local function camara(e: { ficha: string, parcela: number, t0: number }, mover: boolean, alTerminar: () -> ())
+	Cinematica.saltar()
+	local cam = workspace.CurrentCamera
+	local fovAntes = cam.FieldOfView
+	local cf = T.parcela(e.parcela)
+	local afuera = cf.Position.Unit
+	local lado = cf.RightVector
+	local impacto = T.puntoImpacto(e.parcela)
+	local terminada = false
+	cam.CameraType = Enum.CameraType.Scriptable
+	local function fin()
+		if terminada then return end
+		terminada = true
+		activa = nil
+		RunService:UnbindFromRenderStep("LeviathanCamara")
+		cam.CameraType = Enum.CameraType.Custom
+		cam.FieldOfView = fovAntes
+		alTerminar()
+	end
+	activa = fin
+	RunService:BindToRenderStep("LeviathanCamara", Enum.RenderPriority.Camera.Value + 1, function()
+		local t = workspace:GetServerTimeNow() - e.t0
+		local E = Config.ESCAPE
+		if t >= E.camara then return fin() end
+		local cabeza = Monstruos.cabeza(e.ficha) or impacto
+		local temblor = 0
+		local vista: CFrame
+		if t < E.rotura then
+			-- Plano 1: frente al cristal, acercándose
+			local k = math.clamp(t / E.rotura, 0, 1)
+			local pos = (T.centroAcuario(e.parcela) * CFrame.new(14 - 10 * k, -7, -58 + 14 * k)).Position
+			vista = CFrame.lookAt(pos, T.centroAcuario(e.parcela).Position)
+			cam.FieldOfView = 62 - 10 * k
+			if t > 0.8 then temblor = 1.3 * math.exp(-((t + 0.05) % 1) * 5) end
+		elseif t < E.impacto then
+			-- Plano 2: contrapicado siguiendo el salto
+			local k = (t - E.rotura) / (E.impacto - E.rotura)
+			local pos = afuera * (205 - 30 * k) + lado * (75 + 20 * k) + Vector3.new(0, 9, 0)
+			vista = CFrame.lookAt(pos, cabeza)
+			cam.FieldOfView = 70
+			temblor = 1.2 * (1 - k)
+		else
+			-- Plano 3: la ola vista desde lo alto
+			local k = (t - E.impacto) / (E.camara - E.impacto)
+			local pos = afuera * (-40 - 60 * k) + lado * (90 - 40 * k) + Vector3.new(0, 75 + 45 * k, 0)
+			vista = CFrame.lookAt(pos, impacto + afuera * 40 * k)
+			cam.FieldOfView = 72
+			temblor = 2.2 * math.exp(-(t - E.impacto) * 2)
+		end
+		if not mover then temblor = 0 end
+		local r = os.clock() * 28
+		cam.CFrame = vista * CFrame.new(math.noise(r, 0) * temblor, math.noise(0, r) * temblor, 0)
+	end)
+end
+
+export type Escape = { ficha: string, dueno: number, nombre: string, parcela: number, t0: number }
+
+function Cinematica.escape(e: Escape, verCamara: boolean, reducido: boolean, alTerminar: () -> ())
+	local function en(t: number, f: () -> ())
+		task.delay(math.max(0, e.t0 + t - workspace:GetServerTimeNow()), f)
+	end
+	Efectos.sonido("rugido", 1)
+	en(1, function() Efectos.grietas(e.parcela, 1) end)
+	en(2, function() Efectos.grietas(e.parcela, 2) end)
+	en(Config.ESCAPE.rotura, function() Efectos.romperCristal(e.parcela) end)
+	en(Config.ESCAPE.impacto, function() Efectos.olaGigante(T.puntoImpacto(e.parcela), reducido) end)
+	if verCamara then camara(e, not reducido, alTerminar) end
+end
+
+return Cinematica
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="18">
+          <Properties>
+            <string name="Name">Efectos</string>
+            <string name="Source"><![CDATA[--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local SoundService = game:GetService("SoundService")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Peces = require(Compartido:WaitForChild("Peces"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
+
+local Efectos = {}
+local ESPUMA = Color3.fromRGB(215, 245, 255)
+
+function Efectos.sonido(nombre: string, volumen: number?)
+	local id = (Config.SONIDOS :: any)[nombre]
+	if not id or id == "" then return end
+	local s = Instance.new("Sound")
+	s.SoundId, s.Volume = id, volumen or 0.6
+	s.PlayOnRemove = true
+	s.Parent = SoundService
+	s:Destroy()
+end
+
+local function trozo(tam: Vector3, cf: CFrame, color: Color3, transparencia: number): Part
+	local p = Instance.new("Part")
+	p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+	p.Size, p.CFrame, p.Color, p.Transparency = tam, cf, color, transparencia
+	p.Material = Enum.Material.SmoothPlastic
+	p.Parent = workspace.CurrentCamera
+	return p
+end
+
+-- Ejecuta f(progreso 0..1) cada fotograma durante "dur" segundos.
+local function animar(dur: number, f: (number) -> (), fin: (() -> ())?)
+	local t = 0
+	local con: RBXScriptConnection
+	con = RunService.Heartbeat:Connect(function(dt)
+		t += dt
+		f(math.min(t / dur, 1))
+		if t >= dur then
+			con:Disconnect()
+			if fin then fin() end
+		end
+	end)
+end
+
+function Efectos.salpicar(pos: Vector3, fuerza: number, cantidad: number)
+	for _ = 1, cantidad do
+		local a = math.random() * 2 * math.pi
+		local v = Vector3.new(math.cos(a) * math.random(), 1 + math.random(), math.sin(a) * math.random()) * fuerza
+		local tam = fuerza * (0.03 + math.random() * 0.08)
+		local p = trozo(Vector3.one * tam, CFrame.new(pos), ESPUMA, 0.25)
+		p.Shape = Enum.PartType.Ball
+		animar(1.6, function(k)
+			local s = k * 1.6
+			p.CFrame = CFrame.new(pos + v * s - Vector3.new(0, 0.5 * 90 * s * s, 0)) * CFrame.Angles(s * 4, s * 3, 0)
+			p.Transparency = 0.25 + 0.75 * k
+		end, function() p:Destroy() end)
+	end
+end
+
+function Efectos.comer(ficha: string, desde: Vector3, peces: { string })
+	for i, id in ipairs(peces) do
+		task.delay((i - 1) * 0.12, function()
+			local m = Peces.modelo(id, 2.5)
+			if not m then return end
+			m.Parent = workspace.CurrentCamera
+			animar(0.8, function(k)
+				local meta = Monstruos.cabeza(ficha) or desde
+				local p = desde:Lerp(meta, k) + Vector3.new(0, 22 * 4 * k * (1 - k), 0)
+				m:PivotTo(CFrame.new(p) * CFrame.Angles(k * 6, k * 4, 0))
+			end, function()
+				m:Destroy()
+				Monstruos.morder(ficha)
+			end)
+		end)
+	end
+end
+
+-- Grietas que aparecen en el cristal en cada embestida
+function Efectos.grietas(parcela: number, golpe: number)
+	local cf = T.centroAcuario(parcela) * CFrame.new(0, 0, -T.TAMANO_ACUARIO.Z / 2 - 0.6)
+	for _ = 1, 9 * golpe do
+		local largo = 4 + math.random() * 5 * golpe
+		local ang = math.random() * 2 * math.pi
+		local p = trozo(Vector3.new(largo, 0.15, 0.15), cf * CFrame.Angles(0, 0, ang) * CFrame.new(largo / 2 + math.random() * 3 * golpe, 0, 0) * CFrame.Angles(0, 0, math.random() - 0.5), Color3.new(1, 1, 1), 0.1)
+		p.Material = Enum.Material.Neon
+		task.delay(3 - golpe, function() p:Destroy() end)
+	end
+end
+
+function Efectos.romperCristal(parcela: number)
+	Efectos.sonido("cristal", 1)
+	local tam = T.TAMANO_ACUARIO
+	local base = T.centroAcuario(parcela) * CFrame.new(0, 0, -tam.Z / 2)
+	for _ = 1, 70 do
+		local x, y = (math.random() - 0.5) * tam.X, (math.random() - 0.5) * tam.Y
+		local inicio = base * CFrame.new(x, y, 0)
+		local vel = base:VectorToWorldSpace(Vector3.new(x * 1.2, 12 + y * 0.8 + math.random() * 14, -30 - math.random() * 45))
+		local giro = Vector3.new(math.random() * 9, math.random() * 9, math.random() * 9)
+		local p = trozo(Vector3.new(1.5 + math.random() * 4, 1.5 + math.random() * 4, 0.3), inicio, Color3.fromRGB(190, 235, 250), 0.35)
+		p.Material = Enum.Material.Glass
+		animar(2.4, function(k)
+			local s = k * 2.4
+			local pos = inicio.Position + vel * s - Vector3.new(0, 45 * s * s, 0)
+			p.CFrame = CFrame.new(pos.X, math.max(pos.Y, 2.2), pos.Z) * inicio.Rotation * CFrame.Angles(giro.X * s, giro.Y * s, giro.Z * s)
+			p.Transparency = 0.35 + 0.65 * k ^ 3
+		end, function() p:Destroy() end)
+	end
+	for k = 0, 4 do -- tromba de agua que sale del acuario
+		Efectos.salpicar((base * CFrame.new((k - 2) * 12, -8, -4)).Position, 38, 7)
+	end
+end
+
+-- Anillo de agua que cruza el océano y empuja a los jugadores de la orilla
+function Efectos.olaGigante(centro: Vector3, reducido: boolean)
+	Efectos.sonido("agua", 1)
+	Efectos.sonido("ola", 1)
+	Efectos.salpicar(centro, 85, 45)
+	local N = 40
+	local agua, espuma = {}, {}
+	for i = 1, N do
+		agua[i] = trozo(Vector3.one, CFrame.new(centro), Color3.fromRGB(30, 130, 175), 0.2)
+		espuma[i] = trozo(Vector3.one, CFrame.new(centro), ESPUMA, 0.1)
+	end
+	local empujado = false
+	animar(4.2, function(k)
+		local r = 12 + 250 * k
+		local alto = 34 * math.sin(math.min(k * 5, 1) * math.pi / 2) * (1 - k) ^ 0.7 + 0.5
+		local ancho = 2 * math.pi * r / N * 1.25
+		for i = 1, N do
+			local a = i / N * 2 * math.pi
+			local dir = Vector3.new(math.cos(a), 0, math.sin(a))
+			local p = centro + dir * r
+			local dentro = Vector3.new(p.X, 0, p.Z).Magnitude < Config.RADIO_OCEANO + 6
+			local cf = CFrame.lookAt(p, p + dir)
+			agua[i].Size = Vector3.new(ancho, alto, 9 + alto * 0.35)
+			agua[i].CFrame = cf * CFrame.new(0, alto / 2, 0) * CFrame.Angles(math.rad(-18), 0, 0)
+			espuma[i].Size = Vector3.new(ancho, 2 + alto * 0.12, 5 + alto * 0.2)
+			espuma[i].CFrame = cf * CFrame.new(0, alto, -alto * 0.16) * CFrame.Angles(math.rad(-18), 0, 0)
+			agua[i].Transparency = if dentro then 0.2 + 0.6 * k else 1
+			espuma[i].Transparency = if dentro then 0.1 + 0.8 * k else 1
+		end
+		local c = Players.LocalPlayer.Character
+		local raiz = c and c:FindFirstChild("HumanoidRootPart")
+		if raiz and raiz:IsA("BasePart") and not empujado and not reducido then
+			local d = (raiz.CFrame.Position - centro) * Vector3.new(1, 0, 1)
+			if d.Magnitude < r and d.Magnitude > 1 and raiz.CFrame.Position.Y < 25 and Vector3.new(raiz.CFrame.Position.X, 0, raiz.CFrame.Position.Z).Magnitude < Config.PESCA_RADIO_MAX then
+				empujado = true
+				raiz.AssemblyLinearVelocity = d.Unit * 45 + Vector3.new(0, 50, 0)
+			end
+		end
+	end, function()
+		for i = 1, N do
+			agua[i]:Destroy()
+			espuma[i]:Destroy()
+		end
+	end)
+end
+
+-- Boya de pesca local
+local boya: Part? = nil
+function Efectos.lanzarBoya()
+	Efectos.quitarBoya()
+	local c = Players.LocalPlayer.Character
+	if not c then return end
+	local p = c:GetPivot().Position
+	local plano = Vector3.new(p.X, 0, p.Z)
+	local meta = plano.Unit * math.min(plano.Magnitude - 14, Config.RADIO_OCEANO - 12) + Vector3.new(0, Config.NIVEL_AGUA + 0.4, 0)
+	local b = trozo(Vector3.one * 1.6, CFrame.new(p), Color3.fromRGB(255, 70, 60), 0)
+	b.Shape = Enum.PartType.Ball
+	boya = b
+	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	a0.Parent = b
+	a1.Parent = c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm") or c:FindFirstChild("HumanoidRootPart")
+	local hilo = Instance.new("Beam")
+	hilo.Attachment0, hilo.Attachment1, hilo.Width0, hilo.Width1 = a0, a1, 0.08, 0.08
+	hilo.CurveSize0, hilo.FaceCamera = 2, true
+	hilo.Color = ColorSequence.new(Color3.new(1, 1, 1))
+	hilo.Parent = b
+	b.Destroying:Connect(function() a1:Destroy() end)
+	animar(0.5, function(k)
+		b.CFrame = CFrame.new(p:Lerp(meta, k) + Vector3.new(0, 8 * 4 * k * (1 - k), 0))
+	end, function() Efectos.salpicar(meta, 9, 5) end)
+end
+
+function Efectos.hundirBoya()
+	local b = boya
+	if not b then return end
+	Efectos.sonido("picada")
+	Efectos.salpicar(b.CFrame.Position, 14, 8)
+	TweenService:Create(b, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, true), { Position = b.CFrame.Position - Vector3.new(0, 1.6, 0) }):Play()
+end
+
+function Efectos.quitarBoya()
+	if boya then
+		boya:Destroy()
+		boya = nil
+	end
+end
+
+return Efectos
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="19">
+          <Properties>
+            <string name="Name">Interfaz</string>
+            <string name="Source"><![CDATA[--!strict
+-- Construye la interfaz. Principal.client.luau le pasa los datos y las acciones.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+local Players = game:GetService("Players")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Reglas = require(Compartido:WaitForChild("Reglas"))
+local Peces = require(Compartido:WaitForChild("Peces"))
+
+local Interfaz = {}
+local FONDO = Color3.fromRGB(14, 34, 54)
+local PANEL = Color3.fromRGB(24, 56, 84)
+local TURQUESA = Color3.fromRGB(40, 190, 200)
+local ROJO = Color3.fromRGB(235, 75, 75)
+local VERDE = Color3.fromRGB(70, 200, 105)
+local BLANCO = Color3.new(1, 1, 1)
+
+local function crear(clase: string, props: { [string]: any }, padre: Instance?): any
+	local o: any = Instance.new(clase :: any)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = padre
+	return o
+end
+local function esquina(o: Instance, r: number)
+	crear("UICorner", { CornerRadius = UDim.new(0, r) }, o)
+end
+local function texto(padre: Instance, props: { [string]: any }): TextLabel
+	local t = crear("TextLabel", { BackgroundTransparency = 1, Font = Enum.Font.FredokaOne, TextColor3 = BLANCO, TextSize = 18, TextWrapped = true }, nil)
+	for k, v in pairs(props) do t[k] = v end
+	t.Parent = padre
+	return t
+end
+local function boton(padre: Instance, props: { [string]: any }, alPulsar: () -> ()): TextButton
+	local b = crear("TextButton", { Font = Enum.Font.FredokaOne, TextColor3 = BLANCO, TextSize = 18, BackgroundColor3 = TURQUESA, BorderSizePixel = 0, TextWrapped = true }, nil)
+	for k, v in pairs(props) do b[k] = v end
+	esquina(b, 12)
+	local escala = crear("UIScale", {}, b)
+	b.Activated:Connect(function()
+		escala.Scale = 0.92
+		TweenService:Create(escala, TweenInfo.new(0.2, Enum.EasingStyle.Back), { Scale = 1 }):Play()
+		alPulsar()
+	end)
+	b.Parent = padre
+	return b
+end
+
+local pantalla: ScreenGui
+local raiz: Frame
+local barraNombre: TextLabel, barraRelleno: Frame, barraTexto: TextLabel, pista: TextLabel
+local filaDieta: Frame
+local pescar: TextButton, romper: TextButton, saltar: TextButton
+local panel: Frame, tituloPanel: TextLabel, lista: ScrollingFrame
+local avisos: Frame
+local combate: Frame, combateTexto: TextLabel
+local posturas: { [string]: TextButton } = {}
+local reto: Frame, retoTexto: TextLabel
+local enviar: (string, any?) -> ()
+local abierto = ""
+local ultimo: any = nil
+
+function Interfaz.mensaje(t: string, color: Color3?)
+	local m = texto(avisos, {
+		Size = UDim2.new(1, 0, 0, 34), Text = t, BackgroundTransparency = 0.25, BackgroundColor3 = FONDO,
+		TextColor3 = color or BLANCO, TextScaled = true,
+	})
+	esquina(m, 10)
+	crear("UIPadding", { PaddingTop = UDim.new(0, 7), PaddingBottom = UDim.new(0, 7), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10) }, m)
+	local n = 0
+	for _, c in ipairs(avisos:GetChildren()) do
+		if c:IsA("TextLabel") then n += 1 end
+	end
+	if n > 4 then
+		local viejo = avisos:FindFirstChildOfClass("TextLabel")
+		if viejo then viejo:Destroy() end
+	end
+	task.delay(4, function() m:Destroy() end)
+end
+
+local function icono(padre: Instance, id: string)
+	local v = crear("ViewportFrame", { Size = UDim2.fromOffset(64, 52), Position = UDim2.fromOffset(6, 5), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190) }, padre)
+	local m = Peces.modelo(id, 2)
+	if not m then return end
+	m.Parent = v
+	local centro = m:GetBoundingBox().Position
+	local cam = crear("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(centro + Vector3.new(2.2, 1, -1.6), centro) }, v)
+	v.CurrentCamera = cam
+end
+
+local function fila(alto: number): Frame
+	local f = crear("Frame", { Size = UDim2.new(1, -8, 0, alto), BackgroundColor3 = PANEL, BorderSizePixel = 0 }, lista)
+	esquina(f, 10)
+	return f
+end
+
+local function vacio(t: string)
+	texto(fila(70), { Size = UDim2.fromScale(1, 1), Text = t, TextSize = 16 })
+end
+
+local function dibujarPeces(e: any)
+	local ids: { string } = {}
+	for id in pairs(e.inventario) do table.insert(ids, id) end
+	if #ids == 0 then return vacio("Tu cubo está vacío. ¡Ve a la orilla y pesca!") end
+	local cat = Peces.catalogo()
+	table.sort(ids, function(a: string, b: string)
+		local ra, rb = if cat[a] then cat[a].rareza else 0, if cat[b] then cat[b].rareza else 0
+		if ra ~= rb then return ra > rb end
+		return a < b
+	end)
+	boton(fila(48), { Size = UDim2.new(1, -12, 1, -10), Position = UDim2.fromOffset(6, 5), Text = "ALIMENTAR CON TODO", BackgroundColor3 = VERDE }, function() enviar("Alimentar", "TODO") end)
+	for _, id in ipairs(ids) do
+		local pez = cat[id]
+		if pez then
+			local f = fila(62)
+			icono(f, id)
+			local r = Config.RAREZAS[pez.rareza]
+			texto(f, { Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -170, 0, 26), Text = id .. " x" .. e.inventario[id], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
+			texto(f, { Position = UDim2.fromOffset(76, 33), Size = UDim2.new(1, -170, 0, 20), Text = r.nombre .. " · " .. pez.elemento, TextColor3 = r.color, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left })
+			boton(f, { Position = UDim2.new(1, -88, 0, 9), Size = UDim2.fromOffset(80, 44), Text = "Dar" }, function() enviar("Alimentar", id) end)
+		end
+	end
+end
+
+local function dibujarHuevos(e: any)
+	local hay = false
+	for _, id in ipairs(Config.ORDEN_ESPECIES) do
+		local n = e.huevos[id]
+		if n and n > 0 then
+			hay = true
+			local esp = Config.ESPECIES[id]
+			local f = fila(76)
+			local h = crear("Frame", { Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(42, 56), BackgroundColor3 = esp.lomo }, f)
+			crear("UICorner", { CornerRadius = UDim.new(0.5, 0) }, h)
+			texto(f, { Position = UDim2.fromOffset(72, 8), Size = UDim2.new(1, -180, 0, 28), Text = esp.nombre .. " x" .. n, TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
+			texto(f, { Position = UDim2.fromOffset(72, 40), Size = UDim2.new(1, -180, 0, 22), Text = "Crece x" .. esp.crecimiento, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left })
+			local seguro = false
+			local b: TextButton
+			b = boton(f, { Position = UDim2.new(1, -104, 0, 14), Size = UDim2.fromOffset(96, 48), Text = "Incubar" }, function()
+				if seguro then
+					enviar("Incubar", id)
+				else -- reemplaza al monstruo actual: pide confirmación
+					seguro = true
+					b.Text, b.TextSize, b.BackgroundColor3 = "¿Reemplazar tu monstruo?", 14, ROJO
+				end
+			end)
+		end
+	end
+	if not hay then return vacio("Los huevos salen al pescar peces épicos o mejores y al ganar batallas.") end
+	texto(fila(56), { Size = UDim2.fromScale(1, 1), Text = "Incubar empieza de cero con la nueva criatura y te da +10% de crecimiento permanente.", TextSize = 14 })
+end
+
+local function dibujarBatallas(e: any)
+	if e.estado == "Acuario" or e.estado == "Rompiendo" then return vacio("Libera a tu monstruo en el océano para poder pelear.") end
+	local f = fila(58)
+	texto(f, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -120, 1, 0), Text = "Bestia Salvaje", TextXAlignment = Enum.TextXAlignment.Left })
+	boton(f, { Position = UDim2.new(1, -98, 0, 7), Size = UDim2.fromOffset(90, 44), Text = "Luchar", BackgroundColor3 = ROJO }, function() enviar("Bestia") end)
+	local carpeta = workspace:FindFirstChild("Monstruos")
+	for _, m in ipairs(if carpeta then carpeta:GetChildren() else {}) do
+		local uid = m:GetAttribute("UserId")
+		if uid and uid ~= Players.LocalPlayer.UserId and m:GetAttribute("Estado") == "Oceano" then
+			local g = fila(58)
+			local masa = math.floor((m:GetAttribute("Masa") :: any) or 0)
+			texto(g, { Position = UDim2.fromOffset(12, 0), Size = UDim2.new(1, -120, 1, 0), Text = `{m:GetAttribute("Dueno")} · {masa}`, TextXAlignment = Enum.TextXAlignment.Left })
+			boton(g, { Position = UDim2.new(1, -98, 0, 7), Size = UDim2.fromOffset(90, 44), Text = "Retar", BackgroundColor3 = ROJO }, function() enviar("Retar", uid) end)
+		end
+	end
+end
+
+local DIBUJAR = { Peces = dibujarPeces, Huevos = dibujarHuevos, Batalla = dibujarBatallas }
+local function redibujar()
+	if abierto == "" or not ultimo then return end
+	for _, c in ipairs(lista:GetChildren()) do
+		if c:IsA("Frame") then c:Destroy() end
+	end
+	DIBUJAR[abierto](ultimo)
+end
+local function alternar(cual: string)
+	abierto = if abierto == cual then "" else cual
+	panel.Visible = abierto ~= ""
+	tituloPanel.Text = cual
+	redibujar()
+end
+
+function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> (), alSaltar: () -> (), alReducir: () -> boolean)
+	enviar = enviarAccion
+	pantalla = crear("ScreenGui", { Name = "Leviathan", ResetOnSpawn = false, IgnoreGuiInset = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
+	raiz = crear("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, pantalla)
+
+	-- Estado del monstruo
+	local barra = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.42, 0, 0, 82), BackgroundColor3 = FONDO, BackgroundTransparency = 0.2 }, raiz)
+	crear("UISizeConstraint", { MaxSize = Vector2.new(460, 82), MinSize = Vector2.new(260, 82) }, barra)
+	esquina(barra, 14)
+	barraNombre = texto(barra, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 24), TextScaled = true, Text = "Cargando..." })
+	local fondo = crear("Frame", { Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 22), BackgroundColor3 = PANEL }, barra)
+	esquina(fondo, 11)
+	barraRelleno = crear("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TURQUESA }, fondo)
+	esquina(barraRelleno, 11)
+	barraTexto = texto(fondo, { Size = UDim2.fromScale(1, 1), TextSize = 14, Text = "" })
+	filaDieta = crear("Frame", { Position = UDim2.fromOffset(12, 61), Size = UDim2.new(1, -24, 0, 12), BackgroundColor3 = PANEL, ClipsDescendants = true }, barra)
+	pista = texto(raiz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.5, 0, 0, 24), TextScaled = true, TextStrokeTransparency = 0.5, Text = "" })
+
+	avisos = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.new(0.4, 0, 0, 160), BackgroundTransparency = 1 }, raiz)
+	crear("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, avisos)
+
+	-- Acciones principales
+	pescar = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(200, 62), Text = "PESCAR", TextSize = 26 }, alPescar)
+	romper = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(280, 54), Text = "¡ROMPER EL ACUARIO!", TextSize = 22, BackgroundColor3 = ROJO, Visible = false }, function() enviar("Romper") end)
+	for i, n in ipairs({ "Peces", "Huevos", "Batalla" }) do
+		boton(raiz, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, (i - 2) * 58 - 20), Size = UDim2.fromOffset(92, 50), Text = n }, function() alternar(n) end)
+	end
+	local mov: TextButton
+	mov = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 130), Size = UDim2.fromOffset(120, 34), TextSize = 13, Text = "Movimiento: sí", BackgroundColor3 = PANEL }, function()
+		mov.Text = if alReducir() then "Movimiento: no" else "Movimiento: sí"
+	end)
+
+	-- Panel lateral
+	panel = crear("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 112, 0.5, 20), Size = UDim2.new(0.34, 0, 0.62, 0), BackgroundColor3 = FONDO, BackgroundTransparency = 0.08, Visible = false }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(300, 200), MaxSize = Vector2.new(420, 480) }, panel)
+	esquina(panel, 16)
+	tituloPanel = texto(panel, { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -70, 0, 36), TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
+	boton(panel, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(40, 36), Text = "X", BackgroundColor3 = ROJO }, function() alternar(abierto) end)
+	lista = crear("ScrollingFrame", { Position = UDim2.fromOffset(10, 50), Size = UDim2.new(1, -20, 1, -60), BackgroundTransparency = 1, BorderSizePixel = 0, ScrollBarThickness = 6, CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y }, panel)
+	crear("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
+
+	-- Combate
+	combate = crear("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(400, 136), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15, Visible = false }, raiz)
+	esquina(combate, 16)
+	combateTexto = texto(combate, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 62), TextSize = 16, Text = "" })
+	for i, p in ipairs(Config.POSTURAS) do
+		posturas[p] = boton(combate, { Position = UDim2.new((i - 1) / 3, 6, 0, 76), Size = UDim2.new(1 / 3, -12, 0, 50), Text = p }, function()
+			enviar("Postura", p)
+			for q, b in pairs(posturas) do b.BackgroundColor3 = if q == p then VERDE else TURQUESA end
+		end)
+	end
+
+	-- Reto recibido
+	reto = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromOffset(340, 130), BackgroundColor3 = FONDO, Visible = false, ZIndex = 5 }, raiz)
+	esquina(reto, 16)
+	retoTexto = texto(reto, { Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 56), Text = "", ZIndex = 6 })
+	local function responder(si: boolean)
+		reto.Visible = false
+		enviar("Responder", si)
+	end
+	boton(reto, { Position = UDim2.new(0, 12, 0, 72), Size = UDim2.new(0.5, -18, 0, 46), Text = "¡Pelear!", BackgroundColor3 = VERDE, ZIndex = 6 }, function() responder(true) end)
+	boton(reto, { Position = UDim2.new(0.5, 6, 0, 72), Size = UDim2.new(0.5, -18, 0, 46), Text = "No", BackgroundColor3 = ROJO, ZIndex = 6 }, function() responder(false) end)
+
+	saltar = boton(pantalla, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(120, 44), Text = "Saltar", BackgroundColor3 = PANEL, Visible = false }, alSaltar)
+end
+
+function Interfaz.pesca(t: string, color: string)
+	pescar.Text = t
+	pescar.BackgroundColor3 = if color == "alerta" then ROJO elseif color == "espera" then PANEL else TURQUESA
+end
+
+function Interfaz.modoCine(si: boolean)
+	raiz.Visible = not si
+	saltar.Visible = si
+end
+
+function Interfaz.estado(e: any)
+	ultimo = e
+	local n = Reglas.etapa(e.masa)
+	local etapa, sig = Config.ETAPAS[n], Config.ETAPAS[n + 1]
+	local esp = Config.ESPECIES[e.especie]
+	barraNombre.Text = esp.nombre .. " · " .. etapa.nombre .. (if e.mutacion ~= "" then " · " .. e.mutacion else "")
+	local k = if sig then (e.masa - etapa.masa) / (sig.masa - etapa.masa) else 1
+	TweenService:Create(barraRelleno, TweenInfo.new(0.4), { Size = UDim2.fromScale(math.clamp(k, 0, 1), 1) }):Play()
+	barraTexto.Text = if sig then `{math.floor(e.masa)} / {sig.masa}` else tostring(math.floor(e.masa))
+	filaDieta:ClearAllChildren()
+	local total, x = 0, 0
+	for _, v in pairs(e.dieta) do total += v end
+	if total > 0 then
+		for _, el in ipairs(Config.ORDEN_ELEMENTOS) do
+			local p = (e.dieta[el] or 0) / total
+			crear("Frame", { Position = UDim2.fromScale(x, 0), Size = UDim2.fromScale(p, 1), BackgroundColor3 = Config.ELEMENTOS[el].color, BorderSizePixel = 0 }, filaDieta)
+			x += p
+		end
+	end
+	local puede = e.estado == "Acuario" and e.masa >= Config.MASA_PARA_ROMPER
+	romper.Visible = puede
+	pista.Text = if puede then "¡El acuario le queda pequeño! Libéralo"
+		elseif e.estado == "Acuario" and next(e.inventario) then "Abre Peces junto a tu acuario y aliméntalo"
+		elseif e.estado == "Acuario" then "Ve al muelle y pesca comida para tu monstruo"
+		elseif e.estado == "Oceano" then "Pelea para ganar coronas y ser el rey del océano" else ""
+	local pelea = e.estado == "Batalla"
+	combate.Visible = pelea
+	pescar.Visible = not pelea
+	redibujar()
+end
+
+function Interfaz.batallaInicio(d: any)
+	combateTexto.Text = `¡Contra {d.rival}! ({d.mutacion})\nMorder > Embestir > Defender > Morder`
+	for _, b in pairs(posturas) do b.BackgroundColor3 = TURQUESA end
+end
+function Interfaz.batallaRonda(d: any)
+	combateTexto.Text = `Tú: {d.mia} (-{d.hago})   Rival: {d.suya} (-{d.recibo})\nTu vida {d.miVida}  |  Rival {d.suVida}`
+	for _, b in pairs(posturas) do b.BackgroundColor3 = TURQUESA end
+end
+
+function Interfaz.reto(d: any)
+	retoTexto.Text = `{d.nombre} te reta (masa {math.floor(d.masa)})`
+	reto.Visible = true
+	local este = retoTexto.Text
+	task.delay(14, function()
+		if retoTexto.Text == este then reto.Visible = false end
+	end)
+end
+
+return Interfaz
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="20">
+          <Properties>
+            <string name="Name">Monstruos</string>
+            <string name="Source"><![CDATA[--!strict
+-- Dibuja y anima todos los monstruos en el cliente a partir de los atributos de su ficha.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Reglas = require(Compartido:WaitForChild("Reglas"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+
+local Monstruos = {}
+local SEGMENTOS = 16
+
+type Pieza = { parte: BasePart, seg: number, cf: CFrame, tam: Vector3, papel: string }
+type Visual = {
+	ficha: Instance, modelo: Model, piezas: { Pieza }, cadena: { Vector3 }?,
+	largo: number, largoAplicado: number, aspecto: string, texto: TextLabel, vida: Frame, fondoVida: Frame,
+	mandibula: number, particulas: ParticleEmitter,
+}
+local visuales: { [Instance]: Visual } = {}
+
+-- Grosor relativo del cuerpo en cada segmento
+local function perfil(i: number): number
+	local u = (i - 1) / (SEGMENTOS - 1)
+	return 0.72 + 0.5 * math.sin(math.min(u * 1.6, 1) * math.pi) * (1 - u) - 0.55 * u ^ 1.5
+end
+
+local function construir(ficha: Instance): Visual
+	local modelo = Instance.new("Model")
+	modelo.Name = ficha.Name
+	local piezas: { Pieza } = {}
+	local function pieza(clase: string, seg: number, cf: CFrame, tam: Vector3, papel: string): BasePart
+		local p = Instance.new(if clase == "cuna" then "WedgePart" else "Part") :: BasePart
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		p.CastShadow = papel == "lomo"
+		p.Material = Enum.Material.SmoothPlastic
+		if clase == "esfera" then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+		end
+		p.Parent = modelo
+		table.insert(piezas, { parte = p, seg = seg, cf = cf, tam = tam, papel = papel })
+		return p
+	end
+	-- Medidas en "radios" del cuerpo; -Z es hacia adelante. El segmento 1 es la cabeza.
+	for i = 2, SEGMENTOS do
+		local g = perfil(i)
+		pieza("esfera", i, CFrame.new(), Vector3.new(2 * g, 2 * g, 2.6), "lomo")
+		pieza("esfera", i, CFrame.new(0, -0.22 * g, 0), Vector3.new(1.7 * g, 1.75 * g, 2.4), "vientre")
+		if i % 2 == 0 and i < SEGMENTOS then
+			pieza("cuna", i, CFrame.new(0, g * 1.25, 0.1), Vector3.new(0.14, 0.9 * g, 1.1), "aleta")
+		end
+	end
+	pieza("esfera", 1, CFrame.new(0, 0.15, -0.3), Vector3.new(2.1, 1.7, 3.1), "lomo")
+	pieza("esfera", 1, CFrame.new(0, 0.05, -1.4), Vector3.new(1.45, 0.95, 1.9), "lomo")
+	pieza("esfera", 1, CFrame.new(0, -0.5, -1.0), Vector3.new(1.35, 0.5, 2.4), "mandibula")
+	for _, x in ipairs({ -1, 1 }) do
+		pieza("esfera", 1, CFrame.new(x * 0.78, 0.5, -0.85), Vector3.new(0.42, 0.42, 0.5), "ojo")
+		pieza("esfera", 1, CFrame.new(x * 0.9, 0.52, -1.0), Vector3.new(0.2, 0.3, 0.24), "pupila")
+		pieza("cuna", 1, CFrame.new(x * 0.6, 1.25, 0.5) * CFrame.Angles(math.rad(-35), 0, 0), Vector3.new(0.28, 1.3, 0.5), "cuerno")
+		for k = 0, 2 do
+			pieza("cuna", 1, CFrame.new(x * (0.52 - k * 0.1), -0.3, -1.4 - k * 0.35) * CFrame.Angles(math.pi, 0, 0), Vector3.new(0.14, 0.34, 0.16), "diente")
+		end
+		pieza("cuna", 5, CFrame.new(x * 1.7, -0.4, 0.3) * CFrame.Angles(0, 0, x * math.rad(-105)), Vector3.new(0.14, 1.9, 1.5), "aletaLateral")
+		pieza("cuna", SEGMENTOS, CFrame.new(x * 0.7, 0, 1.2) * CFrame.Angles(0, 0, x * math.rad(-75)), Vector3.new(0.14, 1.7, 1.7), "aletaLateral")
+	end
+	for k = 0, 4 do
+		local a = k / 5 * 2 * math.pi
+		pieza("caja", 1, CFrame.new(math.cos(a) * 0.6, 1.25, 0.05 + math.sin(a) * 0.6), Vector3.new(0.3, 0.75, 0.3), "corona")
+	end
+
+	local particulas = Instance.new("ParticleEmitter")
+	particulas.Rate, particulas.Lifetime = 0, NumberRange.new(0.8, 1.6)
+	particulas.Speed, particulas.LightEmission = NumberRange.new(1, 4), 0.8
+	particulas.SpreadAngle = Vector2.new(180, 180)
+	particulas.Parent = piezas[7].parte
+
+	local gui = Instance.new("BillboardGui")
+	gui.Size, gui.AlwaysOnTop, gui.MaxDistance = UDim2.fromOffset(190, 54), true, 420
+	gui.Adornee = piezas[1].parte
+	local texto = Instance.new("TextLabel")
+	texto.Size, texto.BackgroundTransparency = UDim2.new(1, 0, 0, 38), 1
+	texto.Font, texto.TextSize = Enum.Font.FredokaOne, 16
+	texto.TextColor3, texto.TextStrokeTransparency = Color3.new(1, 1, 1), 0.4
+	texto.Parent = gui
+	local fondo = Instance.new("Frame")
+	fondo.Position, fondo.Size = UDim2.new(0.1, 0, 0, 42), UDim2.new(0.8, 0, 0, 9)
+	fondo.BackgroundColor3, fondo.BorderSizePixel, fondo.Visible = Color3.fromRGB(30, 30, 40), 0, false
+	fondo.Parent = gui
+	local vida = Instance.new("Frame")
+	vida.Size, vida.BorderSizePixel, vida.BackgroundColor3 = UDim2.fromScale(1, 1), 0, Color3.fromRGB(90, 230, 110)
+	vida.Parent = fondo
+	gui.Parent = modelo
+	modelo.Parent = workspace.CurrentCamera
+
+	return {
+		ficha = ficha, modelo = modelo, piezas = piezas, cadena = nil, largo = 6, largoAplicado = 0,
+		aspecto = "", texto = texto, vida = vida, fondoVida = fondo, mandibula = 0, particulas = particulas,
+	}
+end
+
+local function pintar(v: Visual)
+	local f = v.ficha
+	local esp = Config.ESPECIES[(f:GetAttribute("Especie") :: any) or "Serpiente"] or Config.ESPECIES.Serpiente
+	local mut = (f:GetAttribute("Mutacion") :: any) or ""
+	local elem = Config.ELEMENTOS[mut]
+	local acento: Color3? = if elem then elem.color elseif mut == "Quimera" then Config.COLOR_QUIMERA else nil
+	for _, p in ipairs(v.piezas) do
+		local b, papel = p.parte, p.papel
+		b.Material = Enum.Material.SmoothPlastic
+		if papel == "lomo" then
+			b.Color = if acento then esp.lomo:Lerp(acento, 0.4) else esp.lomo
+			if mut == "Quimera" then b.Color = esp.lomo:Lerp(Color3.fromHSV(p.seg / SEGMENTOS, 0.7, 1), 0.55) end
+		elseif papel == "vientre" or papel == "mandibula" then
+			b.Color = if acento then esp.vientre:Lerp(acento, 0.35) else esp.vientre
+		elseif papel == "aleta" or papel == "aletaLateral" then
+			b.Color = acento or esp.lomo:Lerp(esp.vientre, 0.5)
+			if acento then b.Material = Enum.Material.Neon end
+		elseif papel == "cuerno" or papel == "diente" then
+			b.Color = Color3.fromRGB(245, 235, 210)
+		elseif papel == "ojo" then
+			b.Color, b.Material = acento or Color3.fromRGB(255, 220, 90), Enum.Material.Neon
+		elseif papel == "pupila" then
+			b.Color = Color3.fromRGB(15, 15, 20)
+		elseif papel == "corona" then
+			b.Color, b.Material = Color3.fromRGB(255, 205, 50), Enum.Material.Metal
+			b.Transparency = if f:GetAttribute("Rey") then 0 else 1
+		end
+	end
+	v.particulas.Rate = if acento then 14 else 0
+	v.particulas.Color = ColorSequence.new(acento or Color3.new(1, 1, 1))
+	v.largoAplicado = 0 -- fuerza recalcular tamaños (cuernos y aletas cambian por especie)
+end
+
+local function objetivo(f: Instance, t: number): Vector3
+	local function n(k: string): number
+		return (f:GetAttribute(k) :: any) or 1
+	end
+	local estado = f:GetAttribute("Estado")
+	if estado == "Rompiendo" then return T.escape(n("Parcela"), n("Semilla"), n("T0"), t) end
+	if estado == "Batalla" then return T.batalla(n("Puesto"), n("Lado"), n("Semilla"), n("T0"), t) end
+	if estado == "Oceano" then return T.oceano(n("Semilla"), t) end
+	return T.acuario(n("Parcela"), t)
+end
+
+function Monstruos.cabeza(nombre: string): Vector3?
+	for f, v in pairs(visuales) do
+		if f.Name == nombre and v.cadena then return v.cadena[1] end
+	end
+	return nil
+end
+
+function Monstruos.largo(nombre: string): number
+	for f, v in pairs(visuales) do
+		if f.Name == nombre then return v.largo end
+	end
+	return 10
+end
+
+function Monstruos.morder(nombre: string)
+	for f, v in pairs(visuales) do
+		if f.Name == nombre then v.mandibula = 1 end
+	end
+end
+
+local partes: { BasePart } = {}
+local marcos: { CFrame } = {}
+
+local function actualizar(v: Visual, t: number, dt: number)
+	local f = v.ficha
+	local masa: number = (f:GetAttribute("Masa") :: any) or 0
+	local estado = f:GetAttribute("Estado")
+	local meta = Reglas.longitud(masa)
+	if estado ~= "Oceano" and estado ~= "Batalla" then meta = math.min(meta, 62) end
+	-- Crece a la vista, con un pequeño rebote de tamaño al tragar
+	v.largo += (meta - v.largo) * (1 - math.exp(-dt * 2.2))
+	v.mandibula = math.max(0, v.mandibula - dt * 1.8)
+	local L = v.largo
+	local radio = L * 0.075 * (1 + 0.12 * math.sin(v.mandibula * math.pi))
+	local paso = L / SEGMENTOS
+
+	local cabeza = objetivo(f, t)
+	local c: { Vector3 } = v.cadena or {}
+	if #c == 0 or (c[1] - cabeza).Magnitude > 60 then
+		local atras = cabeza - objetivo(f, t + 0.1)
+		atras = if atras.Magnitude > 0.001 then atras.Unit else Vector3.zAxis
+		for i = 1, SEGMENTOS do c[i] = cabeza + atras * paso * (i - 1) end
+		v.cadena = c
+	end
+	c[1] = cabeza
+	for i = 2, SEGMENTOS do
+		local d = c[i] - c[i - 1]
+		c[i] = c[i - 1] + (if d.Magnitude > 0.001 then d.Unit else Vector3.zAxis) * paso
+	end
+
+	local segs: { CFrame } = {}
+	for i = 1, SEGMENTOS do
+		local a, b = c[math.max(i - 1, 1)], c[math.min(i + 1, SEGMENTOS)]
+		local dir = a - b
+		local arriba = if math.abs(dir.Unit.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis
+		segs[i] = CFrame.lookAt(c[i], c[i] + dir, arriba)
+	end
+
+	local reescalar = math.abs(radio - v.largoAplicado) > 0.004 * radio
+	if reescalar then v.largoAplicado = radio end
+	local esp = Config.ESPECIES[(f:GetAttribute("Especie") :: any) or "Serpiente"] or Config.ESPECIES.Serpiente
+	local boca = math.sin(v.mandibula * math.pi)
+	if estado == "Rompiendo" or estado == "Batalla" then boca = math.max(boca, 0.6 + 0.4 * math.sin(t * 5)) end
+	for _, p in ipairs(v.piezas) do
+		local cf = p.cf
+		if reescalar then
+			local k = if p.papel == "cuerno" then esp.cuernos elseif p.papel == "aleta" or p.papel == "aletaLateral" then esp.aletas else 1
+			local tam = p.tam * radio
+			if k ~= 1 then tam = Vector3.new(tam.X, tam.Y * k, tam.Z) end
+			p.parte.Size = tam
+		end
+		if p.papel == "mandibula" then
+			cf = CFrame.new(0, -0.3, 0.1) * CFrame.Angles(-boca * 0.5, 0, 0) * CFrame.new(0, -0.2, -1.1)
+		elseif p.papel == "aletaLateral" then
+			cf = cf * CFrame.Angles(0, 0, math.sin(t * 3) * 0.25)
+		end
+		table.insert(partes, p.parte)
+		table.insert(marcos, segs[p.seg] * (cf.Rotation + cf.Position * radio))
+	end
+
+	local gui = v.texto.Parent :: BillboardGui
+	gui.StudsOffsetWorldSpace = Vector3.new(0, radio * 2.5 + 2, 0)
+	v.texto.Text = `{f:GetAttribute("Dueno")}\n{Config.ETAPAS[Reglas.etapa(masa)].nombre} · {math.floor(masa)}`
+	v.fondoVida.Visible = estado == "Batalla"
+	v.vida.Size = UDim2.fromScale(((f:GetAttribute("Vida") :: any) or 100) / 100, 1)
+end
+
+function Monstruos.iniciar()
+	local carpeta = workspace:WaitForChild("Monstruos")
+	local function agregar(f: Instance)
+		local v = construir(f)
+		visuales[f] = v
+		pintar(v)
+		for _, a in ipairs({ "Especie", "Mutacion", "Rey" }) do
+			f:GetAttributeChangedSignal(a):Connect(function() pintar(v) end)
+		end
+	end
+	carpeta.ChildAdded:Connect(agregar)
+	carpeta.ChildRemoved:Connect(function(f)
+		local v = visuales[f]
+		if v then
+			visuales[f] = nil
+			v.modelo:Destroy()
+		end
+	end)
+	for _, f in ipairs(carpeta:GetChildren()) do agregar(f) end
+	RunService:BindToRenderStep("LeviathanMonstruos", Enum.RenderPriority.Camera.Value - 1, function(dt)
+		table.clear(partes)
+		table.clear(marcos)
+		local t = workspace:GetServerTimeNow()
+		for _, v in pairs(visuales) do actualizar(v, t, dt) end
+		if #partes > 0 then workspace:BulkMoveTo(partes, marcos, Enum.BulkMoveMode.FireCFrameChanged) end
+	end)
+end
+
+return Monstruos
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="LocalScript" referent="21">
+          <Properties>
+            <string name="Name">Principal</string>
+            <string name="Source"><![CDATA[--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Players = game:GetService("Players")
+if not game:IsLoaded() then game.Loaded:Wait() end
+
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local Peces = require(Compartido:WaitForChild("Peces"))
+local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
+local Efectos = require(script.Parent:WaitForChild("Efectos"))
+local Cinematica = require(script.Parent:WaitForChild("Cinematica"))
+local Interfaz = require(script.Parent:WaitForChild("Interfaz"))
+
+local remotos = ReplicatedStorage:WaitForChild("Remotos")
+local Accion = remotos:WaitForChild("Accion") :: RemoteEvent
+local Evento = remotos:WaitForChild("Evento") :: RemoteEvent
+
+local pescando = false
+local reducido = false
+local estado = ""
+
+local function enviar(nombre: string, dato: any?)
+	Accion:FireServer(nombre, dato)
+end
+
+Interfaz.iniciar(enviar, function()
+	enviar(if pescando then "Tirar" else "Lanzar")
+end, Cinematica.saltar, function()
+	reducido = not reducido
+	return reducido
+end)
+Monstruos.iniciar()
+
+local eventos: { [string]: (any) -> () } = {
+	Mensaje = function(t) Interfaz.mensaje(t) end,
+	Estado = function(e)
+		estado = e.estado
+		if estado == "Batalla" then
+			pescando = false
+			Efectos.quitarBoya()
+			Interfaz.pesca("PESCAR", "normal")
+		end
+		Interfaz.estado(e)
+	end,
+	Lanzado = function()
+		pescando = true
+		Efectos.lanzarBoya()
+		Interfaz.pesca("Espera...", "espera")
+	end,
+	Pica = function()
+		if not pescando then return end
+		Efectos.hundirBoya()
+		Interfaz.pesca("¡TIRA!", "alerta")
+	end,
+	Captura = function(d)
+		pescando = false
+		Efectos.quitarBoya()
+		Interfaz.pesca("PESCAR", "normal")
+		if d.ok then
+			local pez = Peces.catalogo()[d.id]
+			local r = Config.RAREZAS[pez.rareza]
+			Interfaz.mensaje((if d.perfecta then "¡PERFECTO! " else "") .. d.id .. " (" .. r.nombre .. ")", r.color)
+		else
+			Interfaz.mensaje(d.texto)
+		end
+	end,
+	Comer = function(d) Efectos.comer(d.ficha, d.desde, d.peces) end,
+	Mutacion = function(m)
+		if m ~= "" then Interfaz.mensaje("🧬 ¡Mutación: " .. m .. "!", if m == "Quimera" then Config.COLOR_QUIMERA else Config.ELEMENTOS[m].color) end
+	end,
+	Escape = function(e)
+		local mio = e.dueno == Players.LocalPlayer.UserId
+		-- Los demás también ven la escena, salvo si pelean, pescan o quitaron el movimiento
+		local ver = mio or (estado ~= "Batalla" and not pescando and not reducido)
+		if ver then Interfaz.modoCine(true) end
+		Interfaz.mensaje("🌊 ¡El monstruo de " .. e.nombre .. " está rompiendo su acuario!")
+		Cinematica.escape(e, ver, reducido, function() Interfaz.modoCine(false) end)
+	end,
+	Reto = function(d) Interfaz.reto(d) end,
+	BatallaInicio = function(d) Interfaz.batallaInicio(d) end,
+	BatallaRonda = function(d) Interfaz.batallaRonda(d) end,
+	BatallaFin = function(d)
+		Interfaz.mensaje(if d.gane then `🏆 ¡Victoria! +{d.premio} de masa` .. (if d.corona then " y 1 corona" else "") else "Derrota... ¡aliméntalo más!")
+	end,
+}
+
+Evento.OnClientEvent:Connect(function(tipo: string, dato: any)
+	local f = eventos[tipo]
+	if f then f(dato) end
+end)
+enviar("Listo")
+]]></string>
+          </Properties>
+        </Item>
+      </Item>
+    </Item>
+  </Item>
+  <Item class="Workspace" referent="22">
+    <Properties>
+      <string name="Name">Workspace</string>
+      <float name="FallenPartsDestroyHeight">-200</float>
+      <bool name="NeedsPivotMigration">false</bool>
+      <bool name="StreamingEnabled">false</bool>
+    </Properties>
+  </Item>
+</roblox>

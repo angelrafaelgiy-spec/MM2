@@ -1,9 +1,9 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
 local Compartido = ReplicatedStorage:WaitForChild("Compartido")
 local Config = require(Compartido:WaitForChild("Config"))
 local Peces = require(Compartido:WaitForChild("Peces"))
@@ -13,14 +13,43 @@ local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
 local Efectos = {}
 local ESPUMA = Color3.fromRGB(215, 245, 255)
 
-function Efectos.sonido(nombre: string, volumen: number?)
-	local id = (Config.SONIDOS :: any)[nombre]
-	if not id or id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId, s.Volume = id, volumen or 0.6
-	s.PlayOnRemove = true
+-- Sonidos: al empezar se comprueba cuáles cargan de verdad; el resto se queda en silencio con un aviso.
+local plantillas: { [string]: Sound } = {}
+function Efectos.cargarSonidos()
+	for nombre, d in pairs(Config.SONIDOS) do
+		task.spawn(function()
+			for _, id in ipairs(d.ids) do
+				local s = Instance.new("Sound")
+				s.Name, s.SoundId, s.Volume, s.PlaybackSpeed = "Leviathan_" .. nombre, id, d.volumen, d.velocidad
+				s.Parent = SoundService
+				local ok = false
+				ContentProvider:PreloadAsync({ s }, function(_, estado)
+					if estado == Enum.AssetFetchStatus.Success then ok = true end
+				end)
+				if ok then
+					plantillas[nombre] = s
+					return
+				end
+				s:Destroy()
+			end
+			warn("[Leviathan] No cargó el sonido '" .. nombre .. "'. Pon un ID tuyo en Config.SONIDOS.")
+		end)
+	end
+end
+
+local sonando: { [string]: number } = {}
+function Efectos.sonido(nombre: string, factor: number?)
+	local p = plantillas[nombre]
+	if not p or (sonando[nombre] or 0) >= 2 then return end -- máximo dos a la vez: evita saturar
+	sonando[nombre] = (sonando[nombre] or 0) + 1
+	local s = p:Clone()
+	s.Volume = p.Volume * (factor or 1)
 	s.Parent = SoundService
-	s:Destroy()
+	s:Play()
+	task.delay(Config.SONIDOS[nombre].duracion or math.clamp(s.TimeLength / s.PlaybackSpeed, 0.3, 5), function()
+		sonando[nombre] -= 1
+		s:Destroy()
+	end)
 end
 
 local function trozo(tam: Vector3, cf: CFrame, color: Color3, transparencia: number): Part
@@ -61,16 +90,27 @@ function Efectos.salpicar(pos: Vector3, fuerza: number, cantidad: number)
 	end
 end
 
-function Efectos.comer(ficha: string, desde: Vector3, peces: { string })
+-- La comida vuela hasta el agua, se hunde despacio y la criatura va a buscarla
+function Efectos.comer(ficha: string, desde: Vector3, peces: { string }, parcela: number?)
 	for i, id in ipairs(peces) do
-		task.delay((i - 1) * 0.12, function()
-			local m = Peces.modelo(id, 2.5)
+		task.delay((i - 1) * 0.16, function()
+			local m = Peces.modelo(id, 2.2)
 			if not m then return end
 			m.Parent = workspace.CurrentCamera
-			animar(0.8, function(k)
-				local meta = Monstruos.cabeza(ficha) or desde
-				local p = desde:Lerp(meta, k) + Vector3.new(0, 22 * 4 * k * (1 - k), 0)
-				m:PivotTo(CFrame.new(p) * CFrame.Angles(k * 6, k * 4, 0))
+			local caida = if parcela then T.dentroAcuario(parcela, desde + Vector3.new(0, 20, 0), 6) else nil
+			animar(1.15, function(k)
+				local cabeza = Monstruos.cabeza(ficha) or desde
+				local p: Vector3
+				if caida then
+					local agua = caida - Vector3.new(0, 3.5 * math.max(k - 0.55, 0) / 0.45, 0)
+					local v = math.min(k / 0.55, 1)
+					p = desde:Lerp(agua, v) + Vector3.new(0, 9 * 4 * v * (1 - v), 0)
+					if k > 0.4 then Monstruos.seguirComida(ficha, agua) end
+					if k > 0.8 then p = p:Lerp(cabeza, (k - 0.8) / 0.2) end
+				else
+					p = desde:Lerp(cabeza, k) + Vector3.new(0, 22 * 4 * k * (1 - k), 0)
+				end
+				m:PivotTo(CFrame.new(p) * CFrame.Angles(k * 4, k * 3, 0))
 			end, function()
 				m:Destroy()
 				Monstruos.morder(ficha)
@@ -79,23 +119,35 @@ function Efectos.comer(ficha: string, desde: Vector3, peces: { string })
 	end
 end
 
--- Grietas que aparecen en el cristal en cada embestida
-function Efectos.grietas(parcela: number, golpe: number)
-	local cf = T.centroAcuario(parcela) * CFrame.new(0, 0, -T.TAMANO_ACUARIO.Z / 2 - 0.6)
-	for _ = 1, 9 * golpe do
-		local largo = 4 + math.random() * 5 * golpe
-		local ang = math.random() * 2 * math.pi
-		local p = trozo(Vector3.new(largo, 0.15, 0.15), cf * CFrame.Angles(0, 0, ang) * CFrame.new(largo / 2 + math.random() * 3 * golpe, 0, 0) * CFrame.Angles(0, 0, math.random() - 0.5), Color3.new(1, 1, 1), 0.1)
-		p.Material = Enum.Material.Neon
-		task.delay(3 - golpe, function() p:Destroy() end)
+-- Grietas sobre el panel que da al océano; se acumulan hasta la rotura
+function Efectos.grietas(parcela: number, golpe: number, dura: number)
+	Efectos.sonido("cristal", 0.5)
+	local tam = T.TAMANO_ACUARIO
+	local cf = T.centroAcuario(parcela) * CFrame.new(0, 0, -tam.Z / 2 - 0.45)
+	for i = 1, 7 + golpe * 3 do
+		local a = i / (7 + golpe * 3) * 2 * math.pi + math.random() * 0.4
+		local p = Vector3.new(math.cos(a), math.sin(a), 0) * 0.8
+		for _ = 1, 1 + golpe do -- cada grieta es una línea quebrada
+			a += (math.random() - 0.5) * 0.9
+			local q = p + Vector3.new(math.cos(a), math.sin(a), 0) * (2 + math.random() * 2.2)
+			q = Vector3.new(math.clamp(q.X, -21, 21), math.clamp(q.Y, -9, 9), 0)
+			local d = q - p
+			if d.Magnitude > 0.3 then
+				local g = trozo(Vector3.new(d.Magnitude + 0.1, 0.16, 0.12), cf * CFrame.new((p + q) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), Color3.new(1, 1, 1), 0.05)
+				g.Material = Enum.Material.Neon
+				task.delay(dura, function() g:Destroy() end)
+			end
+			p = q
+		end
 	end
 end
 
 function Efectos.romperCristal(parcela: number)
 	Efectos.sonido("cristal", 1)
+	Efectos.sonido("agua", 1)
 	local tam = T.TAMANO_ACUARIO
 	local base = T.centroAcuario(parcela) * CFrame.new(0, 0, -tam.Z / 2)
-	for _ = 1, 70 do
+	for _ = 1, 54 do
 		local x, y = (math.random() - 0.5) * tam.X, (math.random() - 0.5) * tam.Y
 		local inicio = base * CFrame.new(x, y, 0)
 		local vel = base:VectorToWorldSpace(Vector3.new(x * 1.2, 12 + y * 0.8 + math.random() * 14, -30 - math.random() * 45))
@@ -116,9 +168,8 @@ end
 
 -- Anillo de agua que cruza el océano y empuja a los jugadores de la orilla
 function Efectos.olaGigante(centro: Vector3, reducido: boolean)
-	Efectos.sonido("agua", 1)
 	Efectos.sonido("ola", 1)
-	Efectos.salpicar(centro, 85, 45)
+	Efectos.salpicar(centro, 85, 40)
 	local N = 40
 	local agua, espuma = {}, {}
 	for i = 1, N do
@@ -128,7 +179,7 @@ function Efectos.olaGigante(centro: Vector3, reducido: boolean)
 	local empujado = false
 	animar(4.2, function(k)
 		local r = 12 + 250 * k
-		local alto = 34 * math.sin(math.min(k * 5, 1) * math.pi / 2) * (1 - k) ^ 0.7 + 0.5
+		local alto = math.min(30, r * 0.27) * (1 - k) ^ 0.7 + 0.5
 		local ancho = 2 * math.pi * r / N * 1.25
 		for i = 1, N do
 			local a = i / N * 2 * math.pi
@@ -160,45 +211,109 @@ function Efectos.olaGigante(centro: Vector3, reducido: boolean)
 	end)
 end
 
--- Boya de pesca local
-local boya: Part? = nil
-function Efectos.lanzarBoya()
-	Efectos.quitarBoya()
-	local c = Players.LocalPlayer.Character
+-- Caña, sedal y flotador de cualquier jugador, dirigidos por los eventos del servidor
+type Lance = { boya: Part, limpiar: { Instance }, brazo: number, raiz: Vector3 }
+local lances: { [number]: Lance } = {}
+
+local function quitar(uid: number)
+	local l = lances[uid]
+	if not l then return end
+	lances[uid] = nil
+	for _, o in ipairs(l.limpiar) do o:Destroy() end
+end
+
+local function lanzar(uid: number)
+	quitar(uid)
+	local j = Players:GetPlayerByUserId(uid)
+	local c = j and j.Character
 	if not c then return end
-	local p = c:GetPivot().Position
+	local cf = c:GetPivot()
+	local p = cf.Position
 	local plano = Vector3.new(p.X, 0, p.Z)
-	local meta = plano.Unit * math.min(plano.Magnitude - 14, Config.RADIO_OCEANO - 12) + Vector3.new(0, Config.NIVEL_AGUA + 0.4, 0)
-	local b = trozo(Vector3.one * 1.6, CFrame.new(p), Color3.fromRGB(255, 70, 60), 0)
+	if plano.Magnitude < 1 then return end
+	local frente = cf.LookVector * Vector3.new(1, 0, 1)
+	local hacia = -plano.Unit
+	if frente.Magnitude > 0.1 and frente.Unit:Dot(hacia) > 0.2 then hacia = frente.Unit end
+	local meta = plano + hacia * 17
+	if meta.Magnitude > Config.RADIO_OCEANO - 6 then meta = meta.Unit * (Config.RADIO_OCEANO - 6) end
+	meta += Vector3.new(0, Config.NIVEL_AGUA + 0.5, 0)
+	local cana = c:FindFirstChild("Cana")
+	local punta = cana and cana:FindFirstChild("Punta")
+	local a1 = punta and punta:FindFirstChildOfClass("Attachment")
+	local b = trozo(Vector3.one * 1.3, CFrame.new(p), Color3.fromRGB(255, 84, 66), 0)
 	b.Shape = Enum.PartType.Ball
-	boya = b
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	local l: Lance = { boya = b, limpiar = { b }, brazo = 1, raiz = meta }
+	local a0 = Instance.new("Attachment")
 	a0.Parent = b
-	a1.Parent = c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm") or c:FindFirstChild("HumanoidRootPart")
+	if not a1 then
+		a1 = Instance.new("Attachment")
+		a1.Parent = c:FindFirstChild("HumanoidRootPart")
+		table.insert(l.limpiar, a1)
+	end
 	local hilo = Instance.new("Beam")
-	hilo.Attachment0, hilo.Attachment1, hilo.Width0, hilo.Width1 = a0, a1, 0.08, 0.08
-	hilo.CurveSize0, hilo.FaceCamera = 2, true
+	hilo.Attachment0, hilo.Attachment1, hilo.Width0, hilo.Width1 = a0, a1, 0.07, 0.07
+	hilo.FaceCamera, hilo.Segments = true, 12
 	hilo.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	hilo.Parent = b
-	b.Destroying:Connect(function() a1:Destroy() end)
-	animar(0.5, function(k)
-		b.CFrame = CFrame.new(p:Lerp(meta, k) + Vector3.new(0, 8 * 4 * k * (1 - k), 0))
-	end, function() Efectos.salpicar(meta, 9, 5) end)
+	lances[uid] = l
+	Efectos.sonido("lanzar", if uid == Players.LocalPlayer.UserId then 1 else 0.4)
+	animar(0.55, function(k)
+		if lances[uid] ~= l then return end
+		l.brazo = 1 - k -- latigazo: de atrás hacia delante
+		b.CFrame = CFrame.new(p:Lerp(meta, k) + Vector3.new(0, 9 * 4 * k * (1 - k), 0))
+	end, function()
+		if lances[uid] == l then Efectos.salpicar(meta, 9, 5) end
+	end)
 end
 
-function Efectos.hundirBoya()
-	local b = boya
-	if not b then return end
-	Efectos.sonido("picada")
-	Efectos.salpicar(b.CFrame.Position, 14, 8)
-	TweenService:Create(b, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, true), { Position = b.CFrame.Position - Vector3.new(0, 1.6, 0) }):Play()
+local function pica(uid: number)
+	local l = lances[uid]
+	if not l then return end
+	if uid == Players.LocalPlayer.UserId then Efectos.sonido("picada") end
+	Efectos.salpicar(l.raiz, 14, 7)
+	animar(Config.VENTANA_PICADA, function(k)
+		if lances[uid] == l then l.boya.CFrame = CFrame.new(l.raiz - Vector3.new(0, math.abs(math.sin(k * 16)) * 1.5, 0)) end
+	end)
 end
 
-function Efectos.quitarBoya()
-	if boya then
-		boya:Destroy()
-		boya = nil
-	end
+local function recoger(uid: number, pez: string?)
+	local l = lances[uid]
+	local desde = l and l.raiz
+	quitar(uid)
+	if not pez or not desde then return end
+	local m = Peces.modelo(pez, 3)
+	if not m then return end
+	m.Parent = workspace.CurrentCamera
+	Efectos.salpicar(desde, 18, 8)
+	Efectos.sonido("agua", 0.6)
+	animar(1.6, function(k) -- el pez salta del agua y se queda un instante sobre el pescador
+		local j = Players:GetPlayerByUserId(uid)
+		local c = j and j.Character
+		local meta = (if c then c:GetPivot().Position else desde) + Vector3.new(0, 5.5, 0)
+		local v = math.min(k / 0.45, 1)
+		m:PivotTo(CFrame.new(desde:Lerp(meta, v) + Vector3.new(0, 7 * 4 * v * (1 - v), 0)) * CFrame.Angles(0, k * 9, math.sin(k * 40) * 0.25))
+	end, function() m:Destroy() end)
+end
+
+function Efectos.boya(d: { uid: number, fase: string, pez: string? })
+	if d.fase == "lanzar" then lanzar(d.uid) elseif d.fase == "pica" then pica(d.uid) else recoger(d.uid, d.pez) end
+end
+
+-- Postura del brazo mientras se pesca (se suma a la animación normal del avatar)
+function Efectos.iniciarPostura()
+	RunService.Stepped:Connect(function()
+		for uid, l in pairs(lances) do
+			local j = Players:GetPlayerByUserId(uid)
+			local c = j and j.Character
+			if not c then
+				quitar(uid)
+			else
+				local brazo = c:FindFirstChild("RightUpperArm")
+				local hombro = brazo and brazo:FindFirstChild("RightShoulder")
+				if hombro and hombro:IsA("Motor6D") then hombro.Transform = CFrame.Angles(math.rad(48 + 95 * l.brazo), 0, 0) end
+			end
+		end
+	end)
 end
 
 return Efectos

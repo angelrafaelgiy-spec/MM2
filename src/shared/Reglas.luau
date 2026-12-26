@@ -27,7 +27,7 @@ function Reglas.etapa(masa: number): number
 end
 
 function Reglas.longitud(masa: number): number
-	return math.min(6 + 1.05 * math.max(masa, 0) ^ 0.55, 150)
+	return math.min(13 + 1.05 * math.max(masa, 0) ^ 0.55, 150)
 end
 
 -- Mutación según la dieta: un elemento dominante, o Quimera si comió de todo.

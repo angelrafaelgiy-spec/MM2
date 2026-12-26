@@ -8,12 +8,13 @@ local Config = require(Compartido:WaitForChild("Config"))
 local Reglas = require(Compartido:WaitForChild("Reglas"))
 local Peces = require(Compartido:WaitForChild("Peces"))
 
-local Interfaz = {}
-local FONDO = Color3.fromRGB(14, 34, 54)
-local PANEL = Color3.fromRGB(24, 56, 84)
-local TURQUESA = Color3.fromRGB(40, 190, 200)
-local ROJO = Color3.fromRGB(235, 75, 75)
-local VERDE = Color3.fromRGB(70, 200, 105)
+local Interfaz = { alVer = nil :: (() -> ())? }
+local FONDO = Color3.fromRGB(20, 28, 66)
+local PANEL = Color3.fromRGB(38, 50, 104)
+local TURQUESA = Color3.fromRGB(24, 158, 176)
+local ORO = Color3.fromRGB(246, 186, 52)
+local ROJO = Color3.fromRGB(214, 64, 78)
+local VERDE = Color3.fromRGB(40, 158, 92)
 local BLANCO = Color3.new(1, 1, 1)
 
 local function crear(clase: string, props: { [string]: any }, padre: Instance?): any
@@ -35,6 +36,9 @@ local function boton(padre: Instance, props: { [string]: any }, alPulsar: () -> 
 	local b = crear("TextButton", { Font = Enum.Font.FredokaOne, TextColor3 = BLANCO, TextSize = 18, BackgroundColor3 = TURQUESA, BorderSizePixel = 0, TextWrapped = true }, nil)
 	for k, v in pairs(props) do b[k] = v end
 	esquina(b, 12)
+	-- Volumen: luz arriba, sombra abajo
+	crear("UIGradient", { Rotation = 90, Color = ColorSequence.new(BLANCO, Color3.fromRGB(196, 200, 222)) }, b)
+	crear("UIStroke", { Thickness = 2, Color = FONDO, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Transparency = 0.2 }, b)
 	local escala = crear("UIScale", {}, b)
 	b.Activated:Connect(function()
 		escala.Scale = 0.92
@@ -49,7 +53,8 @@ local pantalla: ScreenGui
 local raiz: Frame
 local barraNombre: TextLabel, barraRelleno: Frame, barraTexto: TextLabel, pista: TextLabel
 local filaDieta: Frame
-local pescar: TextButton, romper: TextButton, saltar: TextButton
+local principal: TextButton, romper: TextButton, saltar: TextButton, ver: TextButton
+local barra: Frame
 local panel: Frame, tituloPanel: TextLabel, lista: ScrollingFrame
 local avisos: Frame
 local combate: Frame, combateTexto: TextLabel
@@ -58,6 +63,10 @@ local reto: Frame, retoTexto: TextLabel
 local enviar: (string, any?) -> ()
 local abierto = ""
 local ultimo: any = nil
+local enPesca: { texto: string, color: string }? = nil
+local zona = ""
+local puedeRomper = false
+local refrescarPrincipal: () -> ()
 
 function Interfaz.mensaje(t: string, color: Color3?)
 	local m = texto(avisos, {
@@ -78,13 +87,40 @@ function Interfaz.mensaje(t: string, color: Color3?)
 end
 
 local function icono(padre: Instance, id: string)
-	local v = crear("ViewportFrame", { Size = UDim2.fromOffset(64, 52), Position = UDim2.fromOffset(6, 5), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190) }, padre)
+	local v = crear("ViewportFrame", { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(4, 8), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190) }, padre)
 	local m = Peces.modelo(id, 2)
 	if not m then return end
 	m.Parent = v
 	local centro = m:GetBoundingBox().Position
 	local cam = crear("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(centro + Vector3.new(2.2, 1, -1.6), centro) }, v)
 	v.CurrentCamera = cam
+end
+
+-- Iconos con volumen: miniaturas 3D hechas con piezas, sin imágenes externas
+local function iconoBoton(padre: Instance, cual: string)
+	local v = crear("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(44, 36), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 200, 210), LightDirection = Vector3.new(-1, -2, -1) }, padre)
+	local function p(tam: Vector3, cf: CFrame, color: Color3, esfera: boolean?)
+		local o = crear("Part", { Anchored = true, Size = tam, CFrame = cf, Color = color, Material = Enum.Material.SmoothPlastic }, v)
+		if esfera then crear("SpecialMesh", { MeshType = Enum.MeshType.Sphere }, o) end
+	end
+	if cual == "Peces" then
+		p(Vector3.new(0.8, 1.2, 2), CFrame.new(0, 0, 0.1), Color3.fromRGB(255, 140, 56), true)
+		p(Vector3.new(0.82, 1.1, 0.3), CFrame.new(0, 0, -0.2), BLANCO, true)
+		p(Vector3.new(0.2, 1, 0.7), CFrame.new(0, 0, 1.2) * CFrame.Angles(0.78, 0, 0), ORO)
+		p(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0.34, 0.2, -0.5), Color3.fromRGB(20, 20, 30), true)
+	elseif cual == "Huevos" then
+		p(Vector3.new(1.6, 2.1, 1.6), CFrame.new(), Color3.fromRGB(92, 224, 214), true)
+		p(Vector3.new(0.5, 0.6, 0.5), CFrame.new(0.6, 0.3, -0.25), ORO, true)
+		p(Vector3.new(0.4, 0.45, 0.4), CFrame.new(0.55, -0.45, 0.35), ORO, true)
+	else
+		for _, x in ipairs({ -1, 1 }) do
+			local c = CFrame.Angles(0, math.rad(70), 0) * CFrame.new(0, 0, x * 0.12) * CFrame.Angles(0, 0, x * 0.75)
+			p(Vector3.new(0.34, 1.9, 0.14), c * CFrame.new(0, 0.35, 0), Color3.fromRGB(222, 236, 248))
+			p(Vector3.new(1, 0.22, 0.26), c * CFrame.new(0, -0.65, 0), ORO)
+			p(Vector3.new(0.24, 0.6, 0.22), c * CFrame.new(0, -1, 0), Color3.fromRGB(120, 72, 50))
+		end
+	end
+	v.CurrentCamera = crear("Camera", { FieldOfView = 36, CFrame = CFrame.lookAt(Vector3.new(4.2, 1.2, -1.4), Vector3.new(0, 0, 0.1)) }, v)
 end
 
 local function fila(alto: number): Frame
@@ -114,9 +150,9 @@ local function dibujarPeces(e: any)
 			local f = fila(62)
 			icono(f, id)
 			local r = Config.RAREZAS[pez.rareza]
-			texto(f, { Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -170, 0, 26), Text = id .. " x" .. e.inventario[id], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
-			texto(f, { Position = UDim2.fromOffset(76, 33), Size = UDim2.new(1, -170, 0, 20), Text = r.nombre .. " · " .. pez.elemento, TextColor3 = r.color, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left })
-			boton(f, { Position = UDim2.new(1, -88, 0, 9), Size = UDim2.fromOffset(80, 44), Text = "Dar" }, function() enviar("Alimentar", id) end)
+			texto(f, { Position = UDim2.fromOffset(54, 9), Size = UDim2.new(1, -122, 0, 22), Text = id .. " x" .. e.inventario[id], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
+			texto(f, { Position = UDim2.fromOffset(54, 34), Size = UDim2.new(1, -122, 0, 16), Text = r.nombre .. " · " .. pez.elemento, TextColor3 = r.color, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
+			boton(f, { Position = UDim2.new(1, -62, 0, 9), Size = UDim2.fromOffset(56, 44), Text = "Dar" }, function() enviar("Alimentar", id) end)
 		end
 	end
 end
@@ -179,43 +215,53 @@ local function alternar(cual: string)
 	panel.Visible = abierto ~= ""
 	tituloPanel.Text = cual
 	redibujar()
+	refrescarPrincipal()
 end
 
-function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> (), alSaltar: () -> (), alReducir: () -> boolean)
+function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPrincipal: (string) -> (), alSaltar: () -> (), alReducir: () -> boolean)
 	enviar = enviarAccion
 	pantalla = crear("ScreenGui", { Name = "Leviathan", ResetOnSpawn = false, IgnoreGuiInset = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
 	raiz = crear("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, pantalla)
 
-	-- Estado del monstruo
-	local barra = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.42, 0, 0, 82), BackgroundColor3 = FONDO, BackgroundTransparency = 0.2 }, raiz)
-	crear("UISizeConstraint", { MaxSize = Vector2.new(460, 82), MinSize = Vector2.new(260, 82) }, barra)
-	esquina(barra, 14)
-	barraNombre = texto(barra, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 24), TextScaled = true, Text = "Cargando..." })
-	local fondo = crear("Frame", { Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 22), BackgroundColor3 = PANEL }, barra)
-	esquina(fondo, 11)
+	-- Estado del monstruo: compacto, arriba al centro
+	barra = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.34, 0, 0, 58), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15 }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(250, 58), MaxSize = Vector2.new(350, 58) }, barra)
+	esquina(barra, 12)
+	crear("UIStroke", { Thickness = 1.5, Color = ORO, Transparency = 0.35 }, barra)
+	barraNombre = texto(barra, { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -24, 0, 19), TextScaled = true, Text = "Cargando..." })
+	local fondo = crear("Frame", { Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 16), BackgroundColor3 = PANEL }, barra)
+	esquina(fondo, 8)
 	barraRelleno = crear("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TURQUESA }, fondo)
-	esquina(barraRelleno, 11)
-	barraTexto = texto(fondo, { Size = UDim2.fromScale(1, 1), TextSize = 14, Text = "" })
-	filaDieta = crear("Frame", { Position = UDim2.fromOffset(12, 61), Size = UDim2.new(1, -24, 0, 12), BackgroundColor3 = PANEL, ClipsDescendants = true }, barra)
-	pista = texto(raiz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.5, 0, 0, 24), TextScaled = true, TextStrokeTransparency = 0.5, Text = "" })
+	esquina(barraRelleno, 8)
+	barraTexto = texto(fondo, { Size = UDim2.fromScale(1, 1), TextSize = 13, Text = "" })
+	filaDieta = crear("Frame", { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(1, -24, 0, 6), BackgroundColor3 = PANEL, BorderSizePixel = 0, ClipsDescendants = true }, barra)
+	pista = texto(raiz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), Size = UDim2.new(0.42, 0, 0, 19), TextScaled = true, TextStrokeTransparency = 0.5, Text = "" })
+	crear("UISizeConstraint", { MinSize = Vector2.new(250, 19), MaxSize = Vector2.new(430, 19) }, pista)
 
-	avisos = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.new(0.4, 0, 0, 160), BackgroundTransparency = 1 }, raiz)
-	crear("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, avisos)
+	avisos = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.36, 0, 0, 130), BackgroundTransparency = 1 }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(240, 130), MaxSize = Vector2.new(380, 130) }, avisos)
+	crear("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, avisos)
 
-	-- Acciones principales
-	pescar = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(200, 62), Text = "PESCAR", TextSize = 26 }, alPescar)
-	romper = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(280, 54), Text = "¡ROMPER EL ACUARIO!", TextSize = 22, BackgroundColor3 = ROJO, Visible = false }, function() enviar("Romper") end)
+	-- Una sola acción principal: la que toca según dónde estés
+	principal = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(180, 52), Text = "PESCAR", TextSize = 23, Visible = false }, function() alPrincipal(zona) end)
+	romper = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.fromOffset(230, 46), Text = "¡ROMPER EL ACUARIO!", TextSize = 19, BackgroundColor3 = ROJO, Visible = false }, function() enviar("Romper") end)
 	for i, n in ipairs({ "Peces", "Huevos", "Batalla" }) do
-		boton(raiz, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, (i - 2) * 58 - 20), Size = UDim2.fromOffset(92, 50), Text = n }, function() alternar(n) end)
+		local b = boton(raiz, { Position = UDim2.new(0, 8, 0, 8 + (i - 1) * 62), Size = UDim2.fromOffset(60, 56), Text = "", BackgroundColor3 = PANEL }, function() alternar(n) end)
+		iconoBoton(b, n)
+		texto(b, { Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, 0, 0, 15), Text = n, TextSize = 13 })
 	end
 	local mov: TextButton
-	mov = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 130), Size = UDim2.fromOffset(120, 34), TextSize = 13, Text = "Movimiento: sí", BackgroundColor3 = PANEL }, function()
+	mov = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 140), Size = UDim2.fromOffset(104, 26), TextSize = 12, Text = "Movimiento: sí", BackgroundColor3 = PANEL }, function()
 		mov.Text = if alReducir() then "Movimiento: no" else "Movimiento: sí"
+	end)
+	ver = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 172), Size = UDim2.fromOffset(150, 40), TextSize = 16, Text = "Ver la fuga", BackgroundColor3 = ROJO, Visible = false }, function()
+		ver.Visible = false
+		if Interfaz.alVer then Interfaz.alVer() end
 	end)
 
 	-- Panel lateral
-	panel = crear("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 112, 0.5, 20), Size = UDim2.new(0.34, 0, 0.62, 0), BackgroundColor3 = FONDO, BackgroundTransparency = 0.08, Visible = false }, raiz)
-	crear("UISizeConstraint", { MinSize = Vector2.new(300, 200), MaxSize = Vector2.new(420, 480) }, panel)
+	panel = crear("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 76, 0.5, 0), Size = UDim2.new(0.34, 0, 0.8, 0), BackgroundColor3 = FONDO, BackgroundTransparency = 0.08, Visible = false }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(270, 190), MaxSize = Vector2.new(380, 440) }, panel)
 	esquina(panel, 16)
 	tituloPanel = texto(panel, { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -70, 0, 36), TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
 	boton(panel, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(40, 36), Text = "X", BackgroundColor3 = ROJO }, function() alternar(abierto) end)
@@ -223,11 +269,11 @@ function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> ()
 	crear("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
 
 	-- Combate
-	combate = crear("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(400, 136), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15, Visible = false }, raiz)
+	combate = crear("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(340, 122), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15, Visible = false }, raiz)
 	esquina(combate, 16)
-	combateTexto = texto(combate, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 62), TextSize = 16, Text = "" })
+	combateTexto = texto(combate, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 54), TextSize = 15, Text = "" })
 	for i, p in ipairs(Config.POSTURAS) do
-		posturas[p] = boton(combate, { Position = UDim2.new((i - 1) / 3, 6, 0, 76), Size = UDim2.new(1 / 3, -12, 0, 50), Text = p }, function()
+		posturas[p] = boton(combate, { Position = UDim2.new((i - 1) / 3, 6, 0, 64), Size = UDim2.new(1 / 3, -12, 0, 48), Text = p }, function()
 			enviar("Postura", p)
 			for q, b in pairs(posturas) do b.BackgroundColor3 = if q == p then VERDE else TURQUESA end
 		end)
@@ -247,9 +293,36 @@ function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> ()
 	saltar = boton(pantalla, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(120, 44), Text = "Saltar", BackgroundColor3 = PANEL, Visible = false }, alSaltar)
 end
 
-function Interfaz.pesca(t: string, color: string)
-	pescar.Text = t
-	pescar.BackgroundColor3 = if color == "alerta" then ROJO elseif color == "espera" then PANEL else TURQUESA
+function refrescarPrincipal()
+	local peleando = ultimo ~= nil and (ultimo.estado == "Batalla" or ultimo.estado == "Rompiendo")
+	local p = enPesca
+	if p then
+		principal.Text = p.texto
+		principal.BackgroundColor3 = if p.color == "alerta" then ROJO else PANEL
+	else
+		principal.Text = if zona == "alimentar" then "ALIMENTAR" else "PESCAR"
+		principal.BackgroundColor3 = if zona == "alimentar" then VERDE else TURQUESA
+	end
+	-- En pantallas pequeñas, el panel abierto tiene prioridad: nada queda medio tapado
+	local tapado = abierto ~= "" and workspace.CurrentCamera.ViewportSize.X < 1000
+	principal.Visible = not peleando and not tapado and (p ~= nil or zona ~= "")
+	romper.Visible = puedeRomper and not tapado
+	pista.Visible = not tapado
+	barra.Position = UDim2.new(if tapado then 0.74 else 0.5, 0, 0, 6) -- la masa sigue a la vista junto al panel
+end
+-- "pescar" en la orilla, "alimentar" junto al acuario con peces, "" en otro sitio
+function Interfaz.zona(z: string)
+	if z ~= zona then
+		zona = z
+		refrescarPrincipal()
+	end
+end
+function Interfaz.pesca(t: string?, color: string?)
+	enPesca = if t then { texto = t, color = color or "" } else nil
+	refrescarPrincipal()
+end
+function Interfaz.ofrecerFuga(si: boolean)
+	ver.Visible = si
 end
 
 function Interfaz.modoCine(si: boolean)
@@ -277,14 +350,14 @@ function Interfaz.estado(e: any)
 		end
 	end
 	local puede = e.estado == "Acuario" and e.masa >= Config.MASA_PARA_ROMPER
-	romper.Visible = puede
+	puedeRomper = puede
 	pista.Text = if puede then "¡El acuario le queda pequeño! Libéralo"
-		elseif e.estado == "Acuario" and next(e.inventario) then "Abre Peces junto a tu acuario y aliméntalo"
-		elseif e.estado == "Acuario" then "Ve al muelle y pesca comida para tu monstruo"
+		elseif e.estado == "Acuario" and next(e.inventario) then "Vuelve al acuario y aliméntalo"
+		elseif e.estado == "Acuario" then "Pesca en el muelle para alimentar a tu criatura"
 		elseif e.estado == "Oceano" then "Pelea para ganar coronas y ser el rey del océano" else ""
 	local pelea = e.estado == "Batalla"
 	combate.Visible = pelea
-	pescar.Visible = not pelea
+	refrescarPrincipal()
 	redibujar()
 end
 

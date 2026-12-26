@@ -11,6 +11,8 @@ local Peces = require(Compartido:WaitForChild("Peces"))
 local Datos = require(script.Parent:WaitForChild("Datos"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
 local Batallas = require(script.Parent:WaitForChild("Batallas"))
+local Cana = require(script.Parent:WaitForChild("Cana"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
 
 type Pesca = { pica: number? }
 type Sesion = {
@@ -116,6 +118,11 @@ local function darHuevo(s: Sesion)
 	Evento:FireAllClients("Mensaje", "🥚 ¡" .. s.jugador.DisplayName .. " consiguió un huevo de " .. Config.ESPECIES[id].nombre .. "!")
 end
 
+-- Sedal y flotador visibles para todo el servidor
+local function boya(s: Sesion, fase: string, pez: string?)
+	Evento:FireAllClients("Boya", { uid = s.jugador.UserId, fase = fase, pez = pez })
+end
+
 local acciones: { [string]: (Sesion, any) -> () } = {}
 
 function acciones.Lanzar(s: Sesion)
@@ -125,14 +132,17 @@ function acciones.Lanzar(s: Sesion)
 	local p: Pesca = { pica = nil }
 	s.pesca = p
 	avisar(s.jugador, "Lanzado", nil)
+	boya(s, "lanzar")
 	task.delay(azar:NextNumber(1.2, 3), function()
 		if s.pesca ~= p then return end
 		p.pica = os.clock()
 		avisar(s.jugador, "Pica", nil)
+		boya(s, "pica")
 		task.delay(Config.VENTANA_PICADA + 0.5, function()
 			if s.pesca == p then
 				s.pesca = nil
 				avisar(s.jugador, "Captura", { ok = false, texto = "Se escapó..." })
+				boya(s, "fin")
 			end
 		end)
 	end)
@@ -142,6 +152,9 @@ function acciones.Tirar(s: Sesion)
 	local p = s.pesca
 	if not p then return end
 	s.pesca = nil
+	local captura: string? = nil
+	-- Pase lo que pase, todos recogen el sedal al acabar esta función
+	task.defer(function() boya(s, "fin", captura) end)
 	if not p.pica then return avisar(s.jugador, "Captura", { ok = false, texto = "¡Demasiado pronto!" }) end
 	local reaccion = os.clock() - p.pica - math.min(s.jugador:GetNetworkPing() * 2, 0.4)
 	if reaccion > Config.VENTANA_PICADA or not enOrilla(s.jugador) then
@@ -153,6 +166,7 @@ function acciones.Tirar(s: Sesion)
 	local lista = porRareza[r]
 	local id = lista[azar:NextInteger(1, #lista)]
 	s.datos.inventario[id] = (s.datos.inventario[id] or 0) + 1
+	captura = id
 	avisar(s.jugador, "Captura", { ok = true, id = id, perfecta = perfecta })
 	if azar:NextNumber() < Config.RAREZAS[r].huevo then darHuevo(s) end
 	sincronizar(s)
@@ -265,6 +279,7 @@ local function pelear(s: Sesion, rival: Sesion?)
 	local participantes: { [Batallas.Luchador]: Sesion } = { [a] = s }
 	if rival then participantes[b] = rival end
 	for l, x in pairs(participantes) do
+		if x.pesca then boya(x, "fin") end
 		x.estado, x.luchador, x.pesca, x.retoDe = "Batalla", l, nil, nil
 	end
 	task.spawn(Batallas.luchar, a, b, avisar, function(gana: Batallas.Luchador, pierde: Batallas.Luchador)
@@ -357,7 +372,8 @@ local function entrar(j: Player)
 	j.RespawnLocation = parcela.aparicion
 	local function colocar(c: Model)
 		task.wait(0.1)
-		if c.Parent then c:PivotTo(parcela.aparicion.CFrame * CFrame.new(0, 4, 0)) end
+		if c.Parent then c:PivotTo(T.aparicion(parcela.indice) * CFrame.new(0, 3.2, 0)) end
+		Cana.dar(c)
 	end
 	j.CharacterAdded:Connect(colocar)
 	if j.Character then task.spawn(colocar, j.Character) end

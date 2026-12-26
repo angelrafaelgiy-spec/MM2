@@ -65,12 +65,33 @@ Config.ORDEN_ELEMENTOS = { "Fuego", "Hielo", "Abisal", "Trueno", "Veneno" }
 Config.COLOR_QUIMERA = Color3.fromRGB(255, 120, 220)
 
 -- Criaturas. Las tres últimas salen de huevos ("peso" = probabilidad relativa).
+-- "cria" y "lomo" son el color de recién nacida y de adulta: se mezclan al evolucionar.
+export type Especie = {
+	nombre: string, cria: Color3, lomo: Color3, vientre: Color3, aleta: Color3, placa: Color3, runa: Color3,
+	crecimiento: number, cuernos: number, aletas: number, peso: number,
+}
 Config.ESPECIES = {
-	Serpiente = { nombre = "Serpiente Abisal", lomo = Color3.fromRGB(25, 85, 120), vientre = Color3.fromRGB(150, 215, 205), crecimiento = 1, cuernos = 1, aletas = 1, peso = 0 },
-	Coral = { nombre = "Dragón de Coral", lomo = Color3.fromRGB(205, 60, 85), vientre = Color3.fromRGB(255, 200, 160), crecimiento = 1.25, cuernos = 1.7, aletas = 1.3, peso = 60 },
-	Glaciar = { nombre = "Titán Glaciar", lomo = Color3.fromRGB(215, 235, 250), vientre = Color3.fromRGB(110, 170, 230), crecimiento = 1.5, cuernos = 1.3, aletas = 1.9, peso = 30 },
-	Dorado = { nombre = "Leviatán Dorado", lomo = Color3.fromRGB(235, 165, 30), vientre = Color3.fromRGB(255, 240, 170), crecimiento = 2, cuernos = 2.2, aletas = 1.6, peso = 10 },
-} :: { [string]: { nombre: string, lomo: Color3, vientre: Color3, crecimiento: number, cuernos: number, aletas: number, peso: number } }
+	Serpiente = {
+		nombre = "Serpiente Abisal", crecimiento = 1, cuernos = 1, aletas = 1, peso = 0,
+		cria = Color3.fromRGB(38, 196, 182), lomo = Color3.fromRGB(58, 56, 172), vientre = Color3.fromRGB(236, 232, 205),
+		aleta = Color3.fromRGB(255, 176, 56), placa = Color3.fromRGB(38, 34, 118), runa = Color3.fromRGB(70, 240, 245),
+	},
+	Coral = {
+		nombre = "Dragón de Coral", crecimiento = 1.25, cuernos = 1.5, aletas = 1.15, peso = 60,
+		cria = Color3.fromRGB(255, 130, 140), lomo = Color3.fromRGB(196, 48, 82), vientre = Color3.fromRGB(255, 218, 190),
+		aleta = Color3.fromRGB(255, 160, 90), placa = Color3.fromRGB(130, 24, 62), runa = Color3.fromRGB(255, 190, 120),
+	},
+	Glaciar = {
+		nombre = "Titán Glaciar", crecimiento = 1.5, cuernos = 1.25, aletas = 1.4, peso = 30,
+		cria = Color3.fromRGB(190, 232, 250), lomo = Color3.fromRGB(96, 150, 214), vientre = Color3.fromRGB(245, 250, 255),
+		aleta = Color3.fromRGB(150, 225, 255), placa = Color3.fromRGB(58, 98, 168), runa = Color3.fromRGB(205, 248, 255),
+	},
+	Dorado = {
+		nombre = "Leviatán Dorado", crecimiento = 2, cuernos = 1.8, aletas = 1.3, peso = 10,
+		cria = Color3.fromRGB(255, 214, 96), lomo = Color3.fromRGB(222, 148, 26), vientre = Color3.fromRGB(255, 246, 205),
+		aleta = Color3.fromRGB(255, 240, 160), placa = Color3.fromRGB(150, 88, 14), runa = Color3.fromRGB(255, 250, 190),
+	},
+} :: { [string]: Especie }
 Config.ORDEN_ESPECIES = { "Coral", "Glaciar", "Dorado" }
 
 Config.POSTURAS = { "Morder", "Embestir", "Defender" }
@@ -79,17 +100,45 @@ Config.RONDAS_MAX = 12
 Config.PREPARACION_BATALLA = 3
 Config.HUEVO_POR_VICTORIA = 0.15
 
--- Cinemática de escape (segundos desde el inicio)
-Config.ESCAPE = { rotura = 3, impacto = 5.4, camara = 9, fin = 9.6 }
-
--- Pon aquí tus IDs ("rbxassetid://..."). Vacío = sin sonido.
-Config.SONIDOS = {
-	picada = "rbxasset://sounds/electronicpingshort.wav",
-	agua = "rbxasset://sounds/impact_water.mp3",
-	rugido = "",
-	cristal = "",
-	ola = "",
+-- Escape: segundos desde T0. Servidor, trayectoria, cámara y efectos leen estos mismos valores.
+Config.ESCAPE = {
+	golpes = { 2.5, 4 }, -- embestidas que agrietan el cristal
+	rotura = 5.5,
+	impacto = 8.4, -- cae al océano: ola gigante
+	salida = 11, -- vuelve a emerger
+	rugido = 12.2,
+	camara = 15.4,
+	fin = 16,
 }
+
+-- Parcela en coordenadas locales: -Z mira al océano, +X es la derecha del jugador al aparecer.
+Config.PARCELA = {
+	suelo = 3, -- altura del césped
+	acuario = Vector3.new(48, 22, 30),
+	centroAcuario = Vector3.new(-34, 16, -7),
+	camino = 8, -- X del camino y del muelle
+	aparicion = Vector3.new(9, 3, 33),
+	mirarA = Vector3.new(-2, 3, -20),
+	muelleInicio = -40,
+	muelleFin = -86,
+}
+Config.LARGO_MAX_ACUARIO = 42
+
+-- Ángulos del decorado (grados). Las parcelas están cada 36° desde 0.
+Config.ANGULO_ARCO = 90
+Config.ANGULOS_CASCADA = { 18, 162 }
+
+-- Sonidos: se prueba cada "id" en orden y se usa el primero que cargue.
+-- Los rbxasset:// vienen con Roblox. Para usar los tuyos, pon "rbxassetid://NUMERO" el primero de la lista.
+Config.SONIDOS = {
+	picada = { ids = { "rbxasset://sounds/electronicpingshort.wav" }, volumen = 0.5, velocidad = 1 },
+	agua = { ids = { "rbxasset://sounds/impact_water.mp3" }, volumen = 0.6, velocidad = 1 },
+	lanzar = { ids = { "rbxasset://sounds/action_jump.mp3", "rbxasset://sounds/action_jump.ogg" }, volumen = 0.35, velocidad = 1.3 },
+	ola = { ids = { "rbxasset://sounds/impact_water.mp3" }, volumen = 0.8, velocidad = 0.45 },
+	-- Provisionales: Roblox no trae un rugido ni una rotura de cristal propios
+	rugido = { ids = { "rbxasset://sounds/action_falling.mp3", "rbxasset://sounds/action_falling.ogg" }, volumen = 0.7, velocidad = 0.4, duracion = 2.2 },
+	cristal = { ids = { "rbxasset://sounds/action_jump_land.mp3", "rbxasset://sounds/action_jump_land.ogg" }, volumen = 0.8, velocidad = 1.8 },
+} :: { [string]: { ids: { string }, volumen: number, velocidad: number, duracion: number? } }
 
 return Config
 ]]></string>
@@ -289,7 +338,7 @@ function Reglas.etapa(masa: number): number
 end
 
 function Reglas.longitud(masa: number): number
-	return math.min(6 + 1.05 * math.max(masa, 0) ^ 0.55, 150)
+	return math.min(13 + 1.05 * math.max(masa, 0) ^ 0.55, 150)
 end
 
 -- Mutación según la dieta: un elemento dominante, o Quimera si comió de todo.
@@ -358,11 +407,13 @@ return Reglas
 -- Al ser determinista, todos los jugadores ven lo mismo sin gastar red.
 local Config = require(script.Parent.Config)
 local T = {}
+local P = Config.PARCELA
 
 local function suave(x: number): number
 	x = math.clamp(x, 0, 1)
 	return x * x * (3 - 2 * x)
 end
+T.suave = suave
 
 function T.parcela(i: number): CFrame
 	local a = (i - 1) / Config.PARCELAS * 2 * math.pi
@@ -370,14 +421,38 @@ function T.parcela(i: number): CFrame
 	return CFrame.lookAt(p, Vector3.new(0, 0, 0))
 end
 
-T.TAMANO_ACUARIO = Vector3.new(64, 30, 34)
+T.TAMANO_ACUARIO = P.acuario
 function T.centroAcuario(i: number): CFrame
-	return T.parcela(i) * CFrame.new(0, 17, 12)
+	return T.parcela(i) * CFrame.new(P.centroAcuario)
 end
 
-function T.acuario(i: number, t: number): Vector3
-	local a = t * 0.5
-	return (T.centroAcuario(i) * CFrame.new(math.cos(a) * 22, math.sin(t * 0.7) * 5, math.sin(a) * 9)).Position
+-- Donde aparece el jugador, mirando a la vez a su criatura, al camino y al océano
+function T.aparicion(i: number): CFrame
+	local cf = T.parcela(i) * CFrame.new(P.aparicion)
+	local meta = (T.parcela(i) * CFrame.new(P.mirarA)).Position
+	return CFrame.lookAt(cf.Position, meta)
+end
+
+-- La cría nada en la esquina cercana al jugador; al crecer ocupa todo el acuario.
+function T.acuario(i: number, t: number, largo: number): Vector3
+	local k = suave((largo - 14) / 26)
+	local a = t * (0.75 - 0.3 * k)
+	local x = 9 * (1 - k) + math.cos(a) * (9 + 7 * k)
+	local z = 6 * (1 - k) + math.sin(a) * (4.5 + 3.5 * k)
+	local y = -1.5 + math.sin(t * 0.8) * (2.2 + 1.8 * k)
+	return (T.centroAcuario(i) * CFrame.new(x, y, z)).Position
+end
+
+-- Mantiene un punto dentro del cristal con el margen indicado
+function T.dentroAcuario(i: number, p: Vector3, margen: number): Vector3
+	local c = T.centroAcuario(i)
+	local l = (c:Inverse() * CFrame.new(p)).Position
+	local h = P.acuario / 2
+	local function lim(v: number, m: number): number
+		m = math.max(m - margen, 0)
+		return math.clamp(v, -m, m)
+	end
+	return (c * CFrame.new(lim(l.X, h.X), lim(l.Y, h.Y - 1), lim(l.Z, h.Z))).Position
 end
 
 function T.oceano(semilla: number, t: number): Vector3
@@ -387,27 +462,37 @@ function T.oceano(semilla: number, t: number): Vector3
 end
 
 function T.puntoImpacto(i: number): Vector3
-	return T.parcela(i).Position.Unit * 110 + Vector3.new(0, Config.NIVEL_AGUA, 0)
+	return T.parcela(i).Position.Unit * 125 + Vector3.new(0, Config.NIVEL_AGUA, 0)
 end
 
-function T.escape(i: number, semilla: number, t0: number, t: number): Vector3
+function T.escape(i: number, semilla: number, t0: number, t: number, largo: number): Vector3
 	local e = t - t0
 	local E = Config.ESCAPE
+	local cf = T.parcela(i)
 	local centro = T.centroAcuario(i)
+	local afuera, lado = cf.Position.Unit, cf.RightVector
 	if e < E.rotura then
-		-- Tres embestidas contra el cristal: segundos 1, 2 y 3
-		local k = math.max(0, math.cos((e % 1) * 2 * math.pi))
-		local carga = (centro * CFrame.new(0, 0, 6 - 15 * k)).Position
-		return T.acuario(i, t):Lerp(carga, suave(e / 0.7))
+		-- Anticipación: retrocede y embiste el cristal del lado del océano
+		local k = 0
+		for _, g in ipairs({ E.golpes[1], E.golpes[2], E.rotura }) do
+			k = math.max(k, math.exp(-((e - g) / 0.25) ^ 2))
+		end
+		local carga = (centro * CFrame.new(0, 0, 6 - 12 * k)).Position
+		return T.acuario(i, t, largo):Lerp(carga, suave((e - 0.8) / 1.1))
 	end
-	local a, b = (centro * CFrame.new(0, 0, -9)).Position, T.puntoImpacto(i)
+	local a, b = (centro * CFrame.new(0, 0, -6)).Position, T.puntoImpacto(i)
 	if e < E.impacto then
 		local p = (e - E.rotura) / (E.impacto - E.rotura)
-		return a:Lerp(b, p) + Vector3.new(0, 70 * 4 * p * (1 - p), 0)
+		return a:Lerp(b, p) + Vector3.new(0, 75 * 4 * p * (1 - p), 0)
 	end
+	-- Se hunde, cruza bajo el agua y vuelve a salir rugiendo
 	local d = e - E.impacto
-	local hundido = b - T.parcela(i).Position.Unit * math.min(d * 14, 40) - Vector3.new(0, 26 * suave(d / 1.5), 0)
-	return hundido:Lerp(T.oceano(semilla, t), suave(d / (E.fin - E.impacto)))
+	local hundido = b - afuera * math.min(d * 16, 45) - Vector3.new(0, 24 * suave(d / 1.4), 0)
+	local q = (e - E.salida) / 3
+	local s = suave(q)
+	local salto = b - afuera * 60 + lado * (70 * s) + Vector3.new(0, -24 + 56 * math.sin(math.clamp(q, 0, 1) * math.pi), 0)
+	local p = hundido:Lerp(salto, suave((e - E.salida + 1) / 1.2))
+	return p:Lerp(T.oceano(semilla, t), suave((e - E.salida - 2) / (E.fin - E.salida - 2)))
 end
 
 function T.centroBatalla(puesto: number): Vector3
@@ -538,6 +623,46 @@ return Batallas
       </Item>
       <Item class="ModuleScript" referent="11">
         <Properties>
+          <string name="Name">Cana</string>
+          <string name="Source"><![CDATA[--!strict
+-- Caña visible para todos, unida a la mano derecha. El sedal y el flotador los dibuja el cliente.
+local Cana = {}
+
+function Cana.dar(personaje: Model)
+	local vieja = personaje:FindFirstChild("Cana")
+	if vieja then vieja:Destroy() end
+	local mano = personaje:WaitForChild("RightHand", 4) or personaje:FindFirstChild("Right Arm")
+	if not mano or not mano:IsA("BasePart") then return end
+	local m = Instance.new("Model")
+	m.Name = "Cana"
+	local agarre = CFrame.new(0, if mano.Name == "RightHand" then -0.1 else -0.9, 0) * CFrame.Angles(math.rad(-52), 0, 0)
+	local function tramo(nombre: string, tam: Vector3, cf: CFrame, color: Color3): Part
+		local p = Instance.new("Part")
+		p.Name, p.Size, p.Color, p.Material = nombre, tam, color, Enum.Material.SmoothPlastic
+		p.CanCollide, p.CanTouch, p.CanQuery, p.Massless = false, false, false, true
+		p.CFrame = mano.CFrame * agarre * cf
+		local w = Instance.new("Weld")
+		w.Part0, w.Part1, w.C0 = mano, p, agarre * cf
+		w.Parent = p
+		p.Parent = m
+		return p
+	end
+	tramo("Mango", Vector3.new(0.34, 1.7, 0.34), CFrame.new(0, 0.2, 0), Color3.fromRGB(60, 44, 40))
+	tramo("Carrete", Vector3.new(0.5, 0.7, 0.7), CFrame.new(0, 1.1, -0.45), Color3.fromRGB(246, 186, 52))
+	tramo("Vara", Vector3.new(0.2, 3, 0.2), CFrame.new(0, 2.5, 0), Color3.fromRGB(130, 62, 40))
+	local punta = tramo("Punta", Vector3.new(0.12, 3, 0.12), CFrame.new(0, 3.9, 0) * CFrame.Angles(math.rad(-7), 0, 0) * CFrame.new(0, 1.5, 0), Color3.fromRGB(170, 90, 56))
+	local a = Instance.new("Attachment")
+	a.Name, a.Position = "Punta", Vector3.new(0, 1.5, 0)
+	a.Parent = punta
+	m.Parent = personaje
+end
+
+return Cana
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="12">
+        <Properties>
           <string name="Name">Datos</string>
           <string name="Source"><![CDATA[--!strict
 local DataStoreService = game:GetService("DataStoreService")
@@ -592,109 +717,556 @@ return Datos
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="12">
+      <Item class="ModuleScript" referent="13">
+        <Properties>
+          <string name="Name">Decorado</string>
+          <string name="Source"><![CDATA[--!strict
+-- Piezas reutilizables del decorado. Todo es adorno anclado: sin colisión salvo que se pida.
+local Decorado = {}
+
+local C = {
+	roca = Color3.fromRGB(92, 97, 126), rocaOscura = Color3.fromRGB(68, 72, 98), rocaClara = Color3.fromRGB(116, 121, 150),
+	cesped = Color3.fromRGB(112, 192, 62), cespedOscuro = Color3.fromRGB(78, 158, 50),
+	madera = Color3.fromRGB(160, 96, 58), maderaOscura = Color3.fromRGB(112, 66, 42), cuerda = Color3.fromRGB(226, 196, 138),
+	tronco = Color3.fromRGB(170, 110, 66), hoja = Color3.fromRGB(96, 190, 48), hojaOscura = Color3.fromRGB(62, 150, 42),
+	marino = Color3.fromRGB(44, 54, 112), oro = Color3.fromRGB(246, 186, 52), cian = Color3.fromRGB(110, 240, 250),
+	losa = Color3.fromRGB(244, 226, 198), arena = Color3.fromRGB(246, 224, 172), coral = Color3.fromRGB(255, 118, 160),
+	naranja = Color3.fromRGB(255, 136, 56), alga = Color3.fromRGB(62, 178, 92), flor = Color3.fromRGB(255, 92, 158),
+	piedraArco = Color3.fromRGB(150, 154, 168), piedraArcoOscura = Color3.fromRGB(118, 122, 140), runa = Color3.fromRGB(64, 236, 222),
+}
+Decorado.C = C
+
+local LISO = Enum.SurfaceType.Smooth
+function Decorado.pieza(padre: Instance, clase: string, tam: Vector3, cf: CFrame, color: Color3, solido: boolean?): BasePart
+	local p = Instance.new(if clase == "cuna" then "WedgePart" else "Part") :: BasePart
+	if p:IsA("Part") then
+		if clase == "bola" then p.Shape = Enum.PartType.Ball elseif clase == "cilindro" then p.Shape = Enum.PartType.Cylinder end
+	end
+	p.Anchored = true
+	p.Size, p.CFrame, p.Color = tam, cf, color
+	p.Material = Enum.Material.SmoothPlastic
+	p.TopSurface, p.BottomSurface = LISO, LISO
+	p.CanCollide, p.CanTouch, p.CanQuery = solido == true, false, solido == true
+	p.CastShadow = solido == true
+	p.Parent = padre
+	return p
+end
+local pieza = Decorado.pieza
+
+-- Tramo cilíndrico entre dos puntos (cuerdas, ramas)
+function Decorado.tramo(padre: Instance, a: Vector3, b: Vector3, grosor: number, color: Color3): BasePart
+	local cf = CFrame.lookAt((a + b) / 2, b) * CFrame.Angles(0, math.pi / 2, 0)
+	return pieza(padre, "cilindro", Vector3.new((b - a).Magnitude + grosor * 0.4, grosor, grosor), cf, color)
+end
+
+-- "lejana": versión con la mitad de piezas para lo alto de los acantilados
+function Decorado.palmera(padre: Instance, cf: CFrame, alto: number, r: Random, lejana: boolean?)
+	local inclina = r:NextNumber(0.03, 0.09)
+	local g = alto / 6
+	local c = cf * CFrame.Angles(0, r:NextNumber(0, 6.28), 0)
+	for i = 0, 5 do
+		local ancho = alto * (0.105 - i * 0.008)
+		pieza(padre, "caja", Vector3.new(ancho, g * 1.08, ancho), c * CFrame.new(0, g / 2, 0) * CFrame.Angles(0, i * 0.4, 0), C.tronco:Lerp(C.maderaOscura, (i % 2) * 0.28), true)
+		c = c * CFrame.new(0, g, 0) * CFrame.Angles(inclina, 0, 0)
+	end
+	local L = alto * 0.32
+	for i = 1, 7 do
+		local color = if i % 2 == 0 then C.hoja else C.hojaOscura
+		local h = c * CFrame.Angles(0, i / 7 * 2 * math.pi, 0) * CFrame.Angles(math.rad(22), 0, 0)
+		local h2 = h * CFrame.new(0, 0, -L) * CFrame.Angles(math.rad(-52), 0, 0)
+		for _, x in ipairs({ -1, 1 }) do
+			if lejana and x == 1 then
+				pieza(padre, "caja", Vector3.new(L * 0.5, L * 0.06, L), h * CFrame.new(0, 0, -L / 2), color)
+				pieza(padre, "caja", Vector3.new(L * 0.34, L * 0.06, L), h2 * CFrame.new(0, 0, -L / 2), color)
+			end
+			if lejana then continue end
+			-- Dos mitades en V por tramo: hoja facetada con nervio central
+			local v = CFrame.Angles(0, 0, x * math.rad(-24))
+			pieza(padre, "caja", Vector3.new(L * 0.3, L * 0.05, L * 1.04), h * CFrame.new(0, 0, -L / 2) * v * CFrame.new(x * L * 0.15, 0, 0), color)
+			-- La punta se afila: cuña tumbada con el lado ancho hacia el tronco
+			pieza(padre, "cuna", Vector3.new(L * 0.05, L * 0.3, L * 1.1), h2 * CFrame.new(0, 0, -L * 0.52) * v * CFrame.new(x * L * 0.15, 0, 0) * CFrame.Angles(0, 0, x * math.pi / 2), color)
+		end
+	end
+	for i = 1, if lejana then 0 else 3 do
+		pieza(padre, "bola", Vector3.one * alto * 0.07, c * CFrame.Angles(0, i * 2.1, 0) * CFrame.new(alto * 0.06, -alto * 0.03, 0), C.maderaOscura)
+	end
+end
+
+function Decorado.helecho(padre: Instance, cf: CFrame, tam: number, r: Random)
+	local g = r:NextNumber(0, 6.28)
+	for i = 1, 7 do
+		local h = cf * CFrame.Angles(0, g + i / 7 * 2 * math.pi, 0) * CFrame.Angles(math.rad(r:NextInteger(28, 58)), 0, 0)
+		pieza(padre, "cuna", Vector3.new(tam * 0.34, tam * 0.12, tam), h * CFrame.new(0, 0, -tam / 2), if i % 2 == 0 then C.hoja else C.hojaOscura)
+	end
+end
+
+function Decorado.flor(padre: Instance, cf: CFrame, tam: number)
+	for i = 1, 5 do
+		pieza(padre, "caja", Vector3.new(tam * 0.5, tam * 0.1, tam * 0.62), cf * CFrame.Angles(0, i / 5 * 2 * math.pi, 0) * CFrame.Angles(math.rad(24), 0, 0) * CFrame.new(0, 0, -tam * 0.4), C.flor)
+	end
+	pieza(padre, "bola", Vector3.one * tam * 0.3, cf * CFrame.new(0, tam * 0.12, 0), C.oro)
+end
+
+function Decorado.basalto(padre: Instance, cf: CFrame, tam: number, r: Random)
+	for i = 1, 4 do
+		local h = tam * r:NextNumber(0.45, 1)
+		local w = tam * r:NextNumber(0.5, 0.75)
+		local p = cf * CFrame.Angles(0, i * 1.57 + r:NextNumber(-0.3, 0.3), 0) * CFrame.new(0, h / 2 - 0.4, -tam * 0.34) * CFrame.Angles(r:NextNumber(-0.08, 0.08), r:NextNumber(0, 1.5), r:NextNumber(-0.08, 0.08))
+		pieza(padre, "caja", Vector3.new(w, h, w * 0.9), p, ({ C.roca, C.rocaOscura, C.rocaClara })[i % 3 + 1], true)
+	end
+end
+
+function Decorado.coral(padre: Instance, cf: CFrame, tam: number, r: Random, color: Color3)
+	for i = 1, 5 do
+		local h = cf * CFrame.Angles(0, i / 5 * 2 * math.pi, 0) * CFrame.Angles(math.rad(r:NextInteger(12, 42)), 0, 0)
+		local L = tam * r:NextNumber(0.6, 1)
+		pieza(padre, "cilindro", Vector3.new(L, tam * 0.17, tam * 0.17), h * CFrame.new(0, L / 2, 0) * CFrame.Angles(0, 0, math.pi / 2), color)
+		pieza(padre, "bola", Vector3.one * tam * 0.24, h * CFrame.new(0, L, 0), color:Lerp(Color3.new(1, 1, 1), 0.25))
+	end
+end
+
+function Decorado.alga(padre: Instance, cf: CFrame, alto: number)
+	local c = cf
+	for i = 1, 5 do
+		pieza(padre, "caja", Vector3.new(alto * 0.13, alto / 5, alto * 0.05), c * CFrame.new(0, alto / 10, 0), C.alga:Lerp(C.hoja, (i % 2) * 0.35))
+		c = c * CFrame.new(0, alto / 5, 0) * CFrame.Angles(0, 0.35, (if i % 2 == 0 then 1 else -1) * 0.32)
+	end
+end
+
+function Decorado.cristal(padre: Instance, cf: CFrame, alto: number)
+	for i = 0, 3 do
+		local h = if i == 0 then alto else alto * (0.4 + i * 0.09)
+		local c = cf * CFrame.Angles(0, i * 2.1, 0) * CFrame.Angles(if i == 0 then 0 else 0.4, 0, 0)
+		local w = h * 0.2
+		local a = pieza(padre, "caja", Vector3.new(w, h, w), c * CFrame.new(0, h / 2, 0), C.runa:Lerp(C.cian, i * 0.25))
+		local b = pieza(padre, "caja", Vector3.new(w * 0.72, w * 0.72, w * 0.72), c * CFrame.new(0, h, 0) * CFrame.Angles(0.61, 0, 0.78), C.cian)
+		a.Transparency, b.Transparency = 0.12, 0.12
+	end
+end
+
+-- Muelle: tablones, pilotes, cuerdas y dos faroles. El extremo queda libre para lanzar.
+function Decorado.muelle(padre: Instance, cf: CFrame, x: number, z0: number, z1: number, y: number, r: Random)
+	local ancho = 13
+	local largo = z0 - z1
+	local suelo = pieza(padre, "caja", Vector3.new(ancho, 0.6, largo), cf * CFrame.new(x, y - 0.5, (z0 + z1) / 2), C.maderaOscura, true)
+	suelo.Name = "Muelle"
+	local n = math.floor(largo / 2.6)
+	for i = 0, n - 1 do
+		pieza(padre, "caja", Vector3.new(ancho + r:NextNumber(0.2, 1), 0.4, 2.35), cf * CFrame.new(x, y, z0 - (i + 0.5) * largo / n), C.madera:Lerp(C.tronco, r:NextNumber(0, 0.6)))
+	end
+	local tramos = 4
+	for _, s in ipairs({ -1, 1 }) do
+		local anterior: Vector3? = nil
+		for i = 0, tramos do
+			local farol = i == tramos
+			local alto = if farol then 13 else 4.2
+			local z = z0 - 1 - i * (largo - 2) / tramos
+			local base = cf * CFrame.new(x + s * (ancho / 2 + 0.6), y, z)
+			pieza(padre, "caja", Vector3.new(1.5, alto + 9, 1.5), base * CFrame.new(0, alto / 2 - 4.5, 0), C.maderaOscura, true)
+			pieza(padre, "caja", Vector3.new(1.9, 0.5, 1.9), base * CFrame.new(0, alto, 0), C.madera)
+			pieza(padre, "caja", Vector3.new(1.9, 0.9, 1.9), base * CFrame.new(0, 2.9, 0), C.cuerda)
+			local p = (base * CFrame.new(0, 2.9, 0)).Position
+			if anterior then
+				local previo: Vector3 = anterior
+				for k = 0, 1 do -- cuerda con comba
+					local function punto(u: number): Vector3
+						return previo:Lerp(p, u) - Vector3.new(0, 1.3 * 4 * u * (1 - u), 0)
+					end
+					Decorado.tramo(padre, punto(k / 2), punto((k + 1) / 2), 0.32, C.cuerda)
+				end
+			end
+			anterior = p
+			if farol then
+				pieza(padre, "caja", Vector3.new(4.4, 0.8, 0.8), base * CFrame.new(-s * 1.8, alto - 1, 0), C.maderaOscura)
+				local c = base * CFrame.new(-s * 3.2, alto - 3.4, 0)
+				pieza(padre, "caja", Vector3.new(0.2, 1.4, 0.2), c * CFrame.new(0, 1.7, 0), C.rocaOscura)
+				pieza(padre, "caja", Vector3.new(1.7, 0.35, 1.7), c * CFrame.new(0, 1.05, 0), C.rocaOscura)
+				local luz = pieza(padre, "caja", Vector3.new(1.2, 1.7, 1.2), c, Color3.fromRGB(255, 196, 92))
+				luz.Material = Enum.Material.Neon
+				pieza(padre, "caja", Vector3.new(1.7, 0.35, 1.7), c * CFrame.new(0, -1.05, 0), C.rocaOscura)
+				local foco = Instance.new("PointLight")
+				foco.Color, foco.Range, foco.Brightness, foco.Shadows = Color3.fromRGB(255, 190, 100), 20, 1.2, false
+				foco.Parent = luz
+			end
+		end
+	end
+end
+
+-- Gran arco tallado como serpiente marina. cf mira (-Z) hacia la laguna.
+function Decorado.arco(padre: Instance, cf: CFrame)
+	local function punto(u: number): Vector3
+		-- De la base derecha sube, cruza y baja hasta la cabeza, a la izquierda
+		local a = math.rad(-12 + 172 * u)
+		return Vector3.new(math.cos(a) * 46, 4 + math.sin(a) * 74, 0)
+	end
+	local N = 17
+	for i = 0, N - 1 do
+		local a, b = punto(i / N), punto((i + 1) / N)
+		local g = 25 - 9 * (i / N)
+		local c = cf * CFrame.lookAt((a + b) / 2, b, Vector3.zAxis)
+		pieza(padre, "caja", Vector3.new(g, g * 0.92, (b - a).Magnitude * 1.16), c, if i % 2 == 0 then C.piedraArco else C.piedraArcoOscura, i < 2)
+		-- Cresta por el exterior de la curva
+		local fuera = (((a + b) / 2) - Vector3.new(0, 4, 0)).Unit
+		local cresta = cf * CFrame.lookAt((a + b) / 2 + fuera * g * 0.68, (a + b) / 2 + fuera * g * 0.68 + (b - a), fuera)
+		pieza(padre, "cuna", Vector3.new(2.4, g * 0.62, g * 0.62), cresta, C.piedraArcoOscura)
+		if i >= 2 and i <= 14 and i % 2 == 0 then -- runas en la cara que mira a la laguna
+			local cara = cf * CFrame.new((a + b) / 2 + Vector3.new(0, 0, -g * 0.47)) * CFrame.Angles(0, 0, i * 0.7)
+			for k, d in ipairs({ { 0, 3, 6, 1.5 }, { 2.4, 0, 1.5, 7 }, { 0, -3, 6, 1.5 }, { -2.4, -5, 1.5, 4 } }) do
+				local p = pieza(padre, "caja", Vector3.new(d[3], d[4], 0.8), cara * CFrame.new(d[1], d[2], 0), C.runa)
+				p.Material = Enum.Material.Neon
+				p.Name = "Runa" .. k
+			end
+		end
+	end
+	-- Cabeza: baja desde el final de la curva y mira de lado, con la boca abierta
+	local f = punto(1)
+	local h = cf * CFrame.new(f + Vector3.new(-7, 2, 0)) * CFrame.Angles(0, 0, math.rad(12))
+	pieza(padre, "caja", Vector3.new(24, 19, 20), h, C.piedraArco)
+	pieza(padre, "cuna", Vector3.new(17, 10, 21), h * CFrame.new(-21, 0, 0) * CFrame.Angles(0, -math.pi / 2, 0), C.piedraArco)
+	pieza(padre, "caja", Vector3.new(21, 4.5, 15), h * CFrame.new(-20, -5, 0), C.piedraArcoOscura)
+	pieza(padre, "caja", Vector3.new(22, 4, 13), h * CFrame.new(-14, -14, 0) * CFrame.Angles(0, 0, math.rad(22)), C.piedraArcoOscura)
+	for _, z in ipairs({ -1, 1 }) do
+		local ojo = pieza(padre, "caja", Vector3.new(5, 2.6, 1), h * CFrame.new(-6, 3.4, z * 10.2) * CFrame.Angles(0, 0, math.rad(-16)), C.runa)
+		ojo.Material = Enum.Material.Neon
+		pieza(padre, "caja", Vector3.new(9, 2.4, 2.6), h * CFrame.new(-6, 6.4, z * 10) * CFrame.Angles(0, 0, math.rad(-16)), C.piedraArcoOscura)
+		for k = 0, 2 do
+			pieza(padre, "cuna", Vector3.new(3.4, 5 - k, 15 - k * 3), h * CFrame.new(10 + k * 2, 11 - k * 7, z * (6 + k * 3)) * CFrame.Angles(0, math.rad(90 - z * 12), 0) * CFrame.Angles(math.rad(26), 0, 0), C.piedraArcoOscura)
+		end
+		for k = 0, 3 do
+			pieza(padre, "cuna", Vector3.new(1.5, 3.4, 1.9), h * CFrame.new(-28 + k * 5, -8.6, z * 6.4) * CFrame.Angles(math.pi, 0, 0), C.losa)
+		end
+	end
+end
+
+return Decorado
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Mundo</string>
           <string name="Source"><![CDATA[--!strict
--- Construye el océano, las islas y los acuarios al iniciar el servidor.
+-- Genera la laguna, las diez parcelas y el decorado al iniciar el servidor.
+-- Si ya existía una versión anterior (carpetas "Parcelas"/"Decorado"), la sustituye: nunca se duplica.
+local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Compartido = ReplicatedStorage:WaitForChild("Compartido")
 local Config = require(Compartido:WaitForChild("Config"))
 local T = require(Compartido:WaitForChild("Trayectorias"))
+local D = require(script.Parent:WaitForChild("Decorado"))
+local C, pieza = D.C, D.pieza
+local P = Config.PARCELA
 local Mundo = {}
 
-export type Parcela = { indice: number, cf: CFrame, aparicion: SpawnLocation, letrero: TextLabel, frente: Part, agua: Part, dueno: Player? }
+export type Parcela = {
+	indice: number, cf: CFrame, aparicion: SpawnLocation, letrero: TextLabel,
+	frente: BasePart, agua: BasePart, rompibles: { BasePart }, dueno: Player?,
+}
 Mundo.parcelas = {} :: { Parcela }
 
-local function parte(padre: Instance, nombre: string, tam: Vector3, cf: CFrame, color: Color3, material: Enum.Material): Part
-	local p = Instance.new("Part")
-	p.Name, p.Size, p.CFrame, p.Color, p.Material = nombre, tam, cf, color, material
-	p.Anchored = true
-	p.TopSurface, p.BottomSurface = Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
-	p.Parent = padre
-	return p
-end
+-- Fondo escalonado: orilla clara y poco profunda, centro oscuro. {radio, profundidad}
+Mundo.ESCALONES = { { Config.RADIO_OCEANO, 12 }, { 206, 20 }, { 194, 32 }, { 182, 46 }, { 170, 60 } }
 
 function Mundo.terreno()
-	local terreno = workspace.Terrain
+	local t = workspace.Terrain
+	local M = Enum.Material
+	t:SetMaterialColor(M.Sand, C.arena)
+	t:SetMaterialColor(M.Grass, C.cesped)
+	t:SetMaterialColor(M.Slate, Color3.fromRGB(38, 70, 120))
+	t:FillCylinder(CFrame.new(0, -40, 0), 80, 385, M.Grass)
+	t:FillCylinder(CFrame.new(0, -40, 0), 80, 256, M.Sand)
+	t:FillCylinder(CFrame.new(0, -70, 0), 20, 200, M.Slate) -- lecho oscuro del centro
 	local R = Config.RADIO_OCEANO
-	terreno:FillCylinder(CFrame.new(0, -40, 0), 80, 385, Enum.Material.Sand)
-	terreno:FillCylinder(CFrame.new(0, -28, 0), 60, R, Enum.Material.Air)
-	local alto = 60 + Config.NIVEL_AGUA
-	terreno:FillCylinder(CFrame.new(0, Config.NIVEL_AGUA - alto / 2, 0), alto, R, Enum.Material.Water)
-	terreno.WaterColor = Color3.fromRGB(15, 110, 150)
-	terreno.WaterTransparency = 0.6
-	terreno.WaterWaveSize = 0.35
-	local azar = Random.new(7)
-	for i = 1, 44 do -- acantilados que cierran el mapa
-		local a = i / 44 * 2 * math.pi
-		terreno:FillBall(Vector3.new(math.cos(a) * 385, azar:NextNumber(0, 22), math.sin(a) * 385), azar:NextNumber(30, 46), Enum.Material.Rock)
+	t:FillCylinder(CFrame.new(0, 3, 0), 14, R, M.Air)
+	for _, e in ipairs(Mundo.ESCALONES) do
+		local alto = e[2] + Config.NIVEL_AGUA
+		t:FillCylinder(CFrame.new(0, Config.NIVEL_AGUA - alto / 2, 0), alto, e[1], M.Water)
 	end
+	local r = Random.new(11)
+	for i = 1, 30 do -- orilla irregular, fuera del eje de los muelles
+		local a = (i + 0.5) / 30 * 2 * math.pi
+		t:FillBall(Vector3.new(math.cos(a) * 233, -9, math.sin(a) * 233), r:NextNumber(8, 11), M.Sand)
+	end
+	t.WaterColor = Color3.fromRGB(20, 150, 190)
+	t.WaterTransparency = 0.55
+	t.WaterReflectance = 0.35
+	t.WaterWaveSize, t.WaterWaveSpeed = 0.18, 9
+end
+
+function Mundo.luz()
+	local function poner(clase: string, props: { [string]: any })
+		local v = Lighting:FindFirstChild("Laguna" .. clase)
+		if v then v:Destroy() end
+		local o: any = Instance.new(clase :: any)
+		o.Name = "Laguna" .. clase
+		for k, x in pairs(props) do o[k] = x end
+		o.Parent = Lighting
+	end
+	Lighting.ClockTime, Lighting.Brightness = 13.6, 2.8
+	Lighting.Ambient, Lighting.OutdoorAmbient = Color3.fromRGB(110, 120, 140), Color3.fromRGB(150, 160, 180)
+	Lighting.GlobalShadows = true
+	poner("Atmosphere", { Density = 0.22, Offset = 0.1, Color = Color3.fromRGB(200, 226, 255), Decay = Color3.fromRGB(120, 170, 220), Glare = 0.1, Haze = 0.8 })
+	poner("BloomEffect", { Intensity = 0.35, Size = 18, Threshold = 1.6 })
+	poner("ColorCorrectionEffect", { Saturation = 0.14, Contrast = 0.06 })
+	poner("SunRaysEffect", { Intensity = 0.06, Spread = 0.7 })
+end
+
+function Mundo.crearAcuario(m: Instance, i: number, r: Random): (BasePart, BasePart, { BasePart })
+	local tam = T.TAMANO_ACUARIO
+	local c = T.centroAcuario(i)
+	local hx, hy, hz = tam.X / 2, tam.Y / 2, tam.Z / 2
+	-- Pedestal escalonado de piedra marina
+	pieza(m, "caja", Vector3.new(tam.X + 8, 1, tam.Z + 8), c * CFrame.new(0, -hy - 1.5, 0), C.rocaOscura, true)
+	pieza(m, "caja", Vector3.new(tam.X + 4, 1.2, tam.Z + 4), c * CFrame.new(0, -hy - 0.6, 0), C.marino, true)
+
+	local function vidrio(nombre: string, t: Vector3, pos: CFrame): BasePart
+		local p = pieza(m, "caja", t, c * pos, Color3.fromRGB(150, 232, 246), true)
+		p.Name, p.Transparency, p.CastShadow, p.CanQuery = nombre, 0.84, false, false -- CanQuery off: la cámara no choca
+		return p
+	end
+	local frente = vidrio("Frente", Vector3.new(tam.X, tam.Y, 0.6), CFrame.new(0, 0, -hz))
+	vidrio("Fondo", Vector3.new(tam.X, tam.Y, 0.6), CFrame.new(0, 0, hz))
+	vidrio("LadoA", Vector3.new(0.6, tam.Y, tam.Z), CFrame.new(-hx, 0, 0))
+	vidrio("LadoB", Vector3.new(0.6, tam.Y, tam.Z), CFrame.new(hx, 0, 0))
+	-- Superficie del agua: una sola lámina, para no apilar transparencias
+	local agua = pieza(m, "caja", Vector3.new(tam.X - 1, 0.3, tam.Z - 1), c * CFrame.new(0, hy - 2.4, 0), Color3.fromRGB(90, 215, 235))
+	agua.Name, agua.Transparency = "Agua", 0.55
+
+	local rompibles: { BasePart } = { frente, agua }
+	local function viga(t: Vector3, pos: CFrame, rompe: boolean?)
+		local v = pieza(m, "caja", t, c * pos, C.marino, true)
+		if rompe then table.insert(rompibles, v) end
+	end
+	for _, y in ipairs({ -1, 1 }) do
+		viga(Vector3.new(tam.X, 1.7, 1.7), CFrame.new(0, y * hy, -hz), y == 1)
+		viga(Vector3.new(tam.X, 1.7, 1.7), CFrame.new(0, y * hy, hz))
+		for _, x in ipairs({ -1, 1 }) do viga(Vector3.new(1.7, 1.7, tam.Z), CFrame.new(x * hx, y * hy, 0)) end
+	end
+	for _, x in ipairs({ -1, 1 }) do
+		for _, z in ipairs({ -1, 1 }) do
+			viga(Vector3.new(1.7, tam.Y, 1.7), CFrame.new(x * hx, 0, z * hz))
+			for _, y in ipairs({ -1, 1 }) do -- refuerzo dorado en tres brazos, solo en la esquina
+				local e = CFrame.new(x * hx, y * hy, z * hz)
+				pieza(m, "caja", Vector3.new(5.4, 2.3, 2.3), c * e * CFrame.new(-x * 1.6, 0, 0), C.oro)
+				pieza(m, "caja", Vector3.new(2.32, 5.4, 2.32), c * e * CFrame.new(0, -y * 1.6, 0), C.oro)
+				pieza(m, "caja", Vector3.new(2.34, 2.34, 5.4), c * e * CFrame.new(0, 0, -z * 1.6), C.oro)
+			end
+		end
+	end
+	for _, z in ipairs({ -1, 1 }) do -- borde cian bajo las vigas superiores
+		local b = pieza(m, "caja", Vector3.new(tam.X - 3, 0.35, 0.35), c * CFrame.new(0, hy - 1.05, z * hz), C.cian)
+		b.Material = Enum.Material.Neon
+		if z == -1 then table.insert(rompibles, b) end
+	end
+	for _, x in ipairs({ -1, 1 }) do
+		pieza(m, "caja", Vector3.new(0.35, 0.35, tam.Z - 3), c * CFrame.new(x * hx, hy - 1.05, 0), C.cian).Material = Enum.Material.Neon
+	end
+	-- Interior: mismo reparto para todos; el centro queda libre para nadar
+	pieza(m, "caja", Vector3.new(tam.X - 1, 1, tam.Z - 1), c * CFrame.new(0, -hy + 0.5, 0), C.arena)
+	local fondo = -hy + 1
+	for k, d in ipairs({ { 19, 10 }, { -19, 9 }, { 20, -9 }, { -18, -10 } }) do
+		local e = c * CFrame.new(d[1], fondo, d[2])
+		D.coral(m, e, r:NextNumber(3.4, 5), r, if k == 3 then C.naranja else C.coral)
+		pieza(m, "caja", Vector3.new(3, 1.8, 2.6), e * CFrame.new(if d[1] > 0 then -3.6 else 3.6, 0.5, 1) * CFrame.Angles(0, k, 0.1), C.roca)
+	end
+	D.alga(m, c * CFrame.new(-21, fondo, 0), 10)
+	D.alga(m, c * CFrame.new(-12, fondo, -12), 8)
+	D.alga(m, c * CFrame.new(21, fondo, -2), 7)
+	return frente, agua, rompibles
 end
 
 function Mundo.crearParcela(i: number, padre: Instance): Parcela
 	local cf = T.parcela(i)
+	local r = Random.new(100 + i) -- semilla estable: cada parcela se ve igual en cada servidor
 	local m = Instance.new("Model")
 	m.Name = "Parcela" .. i
-	local madera, metal = Color3.fromRGB(120, 82, 52), Color3.fromRGB(45, 55, 70)
-	parte(m, "Base", Vector3.new(90, 2, 80), cf * CFrame.new(0, 1, 0), Color3.fromRGB(205, 200, 185), Enum.Material.Slate)
-	parte(m, "Muelle", Vector3.new(16, 1, 46), cf * CFrame.new(0, 1.5, -60), madera, Enum.Material.WoodPlanks)
+	-- Base escalonada: piedra marina y césped, con peldaños bajos que se suben andando
+	pieza(m, "caja", Vector3.new(118, 1.6, 88), cf * CFrame.new(-10, 0.8, 1), C.rocaOscura, true)
+	pieza(m, "caja", Vector3.new(112, 1.4, 82), cf * CFrame.new(-10, 2.3, 1), C.cesped, true).Name = "Base"
+	pieza(m, "caja", Vector3.new(16, 1.5, 5), cf * CFrame.new(P.camino, 0.75, -45), C.losa, true)
+	pieza(m, "caja", Vector3.new(16, 1.5, 5), cf * CFrame.new(P.camino, 0.75, 47), C.losa, true)
 
-	local tam = T.TAMANO_ACUARIO
-	local c = T.centroAcuario(i)
-	local function cristal(nombre: string, t: Vector3, pos: CFrame): Part
-		local p = parte(m, nombre, t, c * pos, Color3.fromRGB(170, 225, 240), Enum.Material.SmoothPlastic)
-		p.Transparency = 0.75
-		return p
+	for k = 0, 8 do -- losas crema: dos cajas giradas dan un contorno irregular
+		local z = 27 - k * 7.8
+		local l = cf * CFrame.new(P.camino + r:NextNumber(-0.7, 0.7), P.suelo + 0.06, z) * CFrame.Angles(0, r:NextNumber(-0.2, 0.2), 0)
+		pieza(m, "caja", Vector3.new(8.4, 0.22, 4.6), l, C.losa)
+		pieza(m, "caja", Vector3.new(6, 0.24, 6.2), l * CFrame.Angles(0, 0.35, 0), C.losa)
 	end
-	local frente = cristal("Frente", Vector3.new(tam.X, tam.Y, 1), CFrame.new(0, 0, -tam.Z / 2))
-	cristal("Fondo", Vector3.new(tam.X, tam.Y, 1), CFrame.new(0, 0, tam.Z / 2))
-	cristal("LadoA", Vector3.new(1, tam.Y, tam.Z), CFrame.new(-tam.X / 2, 0, 0))
-	cristal("LadoB", Vector3.new(1, tam.Y, tam.Z), CFrame.new(tam.X / 2, 0, 0))
-	for _, x in ipairs({ -1, 1 }) do
-		for _, z in ipairs({ -1, 1 }) do
-			parte(m, "Columna", Vector3.new(3, tam.Y + 3, 3), c * CFrame.new(x * tam.X / 2, 1.5, z * tam.Z / 2), metal, Enum.Material.Metal)
-		end
-	end
-	local agua = parte(m, "Agua", Vector3.new(tam.X - 1, tam.Y - 3, tam.Z - 1), c * CFrame.new(0, -1.5, 0), Color3.fromRGB(40, 140, 190), Enum.Material.SmoothPlastic)
-	agua.Transparency, agua.CanCollide, agua.CanQuery, agua.CastShadow = 0.72, false, false, false
-	parte(m, "Arena", Vector3.new(tam.X - 1, 0.6, tam.Z - 1), c * CFrame.new(0, -tam.Y / 2 + 0.3, 0), Color3.fromRGB(225, 205, 150), Enum.Material.Sand)
+	D.muelle(m, cf, P.camino, P.muelleInicio, P.muelleFin, 2, r)
+	local frente, agua, rompibles = Mundo.crearAcuario(m, i, r)
 
-	local cartel = parte(m, "Cartel", Vector3.new(36, 6, 1), c * CFrame.new(0, tam.Y / 2 + 3, -tam.Z / 2), metal, Enum.Material.Metal)
+	-- Vegetación en los bordes: deja libres camino, cámara y vista del acuario
+	D.palmera(m, cf * CFrame.new(36, P.suelo, -26), r:NextNumber(26, 31), r)
+	D.palmera(m, cf * CFrame.new(-61, P.suelo, 34), r:NextNumber(27, 33), r)
+	D.basalto(m, cf * CFrame.new(37, P.suelo, 6), 8, r)
+	D.basalto(m, cf * CFrame.new(-60, P.suelo, -33), 7, r)
+	D.helecho(m, cf * CFrame.new(30, P.suelo, 2), 5.5, r)
+	D.helecho(m, cf * CFrame.new(33, P.suelo, -33), 5, r)
+	D.helecho(m, cf * CFrame.new(-50, P.suelo, 33), 5.5, r)
+	for k = 1, 3 do
+		D.flor(m, cf * CFrame.new(28 + r:NextNumber(-3, 5), P.suelo + 1, 14 - k * 9) * CFrame.Angles(0.3, k, 0), r:NextNumber(2, 2.8))
+	end
+
+	-- Cartel discreto junto al acuario, de cara a la aparición
+	local s0 = cf * CFrame.new(-6.5, P.suelo, 13) * CFrame.Angles(0, 0.2, 0)
+	pieza(m, "caja", Vector3.new(0.7, 4, 0.7), s0 * CFrame.new(0, 2, 0), C.maderaOscura, true)
+	local cartel = pieza(m, "caja", Vector3.new(7.5, 2.3, 0.5), s0 * CFrame.new(0, 4, 0.3), C.madera)
+	cartel.Name = "Cartel"
 	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
+	gui.Face = Enum.NormalId.Back
 	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 20
+	gui.PixelsPerStud, gui.MaxDistance = 40, 90
 	gui.Parent = cartel
 	local texto = Instance.new("TextLabel")
-	texto.Size = UDim2.fromScale(1, 1)
+	texto.Position, texto.Size = UDim2.fromScale(0.04, 0.12), UDim2.fromScale(0.92, 0.76)
 	texto.BackgroundTransparency = 1
 	texto.TextScaled = true
 	texto.Font = Enum.Font.FredokaOne
-	texto.TextColor3 = Color3.new(1, 1, 1)
+	texto.TextColor3 = Color3.fromRGB(255, 244, 220)
 	texto.Text = "Acuario libre"
 	texto.Parent = gui
 
 	local s = Instance.new("SpawnLocation")
 	s.Name = "Aparicion"
-	s.Size = Vector3.new(10, 0.4, 10)
-	s.CFrame = cf * CFrame.new(0, 2.2, -24)
-	s.Anchored, s.Neutral, s.Duration = true, true, 0
-	s.Color = Color3.fromRGB(70, 190, 200)
-	s.Material = Enum.Material.Neon
+	s.Size = Vector3.new(7, 0.3, 7)
+	s.CFrame = T.aparicion(i) * CFrame.new(0, 0.1, 0)
+	s.Anchored, s.Neutral, s.Duration, s.CanCollide = true, true, 0, false
+	s.Color = C.losa
+	s.Material = Enum.Material.SmoothPlastic
+	s.TopSurface = Enum.SurfaceType.Smooth
 	s.Parent = m
 	m.Parent = padre
-	return { indice = i, cf = cf, aparicion = s, letrero = texto, frente = frente, agua = agua, dueno = nil }
+	return { indice = i, cf = cf, aparicion = s, letrero = texto, frente = frente, agua = agua, rompibles = rompibles, dueno = nil }
 end
 
 function Mundo.cristalRoto(p: Parcela, roto: boolean)
-	p.frente.Transparency = if roto then 1 else 0.75
-	p.frente.CanCollide = not roto
-	p.agua.Transparency = if roto then 1 else 0.72
+	for _, x in ipairs(p.rompibles) do
+		local base = x:GetAttribute("Opacidad")
+		if type(base) ~= "number" then
+			base = x.Transparency
+			x:SetAttribute("Opacidad", base)
+		end
+		x.Transparency = if roto then 1 else base :: number
+		if x ~= p.agua and x.Material ~= Enum.Material.Neon then x.CanCollide = not roto end
+	end
+end
+
+function Mundo.decorado()
+	local viejo = workspace:FindFirstChild("Decorado")
+	if viejo then viejo:Destroy() end
+	local m = Instance.new("Folder")
+	m.Name = "Decorado"
+	local r = Random.new(2024)
+	local function en(grados: number, radio: number, y: number): CFrame
+		local a = math.rad(grados)
+		local p = Vector3.new(math.cos(a) * radio, y, math.sin(a) * radio)
+		return CFrame.lookAt(p, Vector3.new(0, y, 0))
+	end
+	local function distancia(a: number, b: number): number
+		return math.abs((a - b + 180) % 360 - 180)
+	end
+
+	-- Acantilados en tres terrazas, con hueco para el arco
+	for fila, f in ipairs({ { 366, 40, 10, 20, 24 }, { 386, 42, 26, 44, 26 }, { 410, 44, 46, 74, 30 } }) do
+		for k = 1, f[2] do
+			local g = (k + fila * 0.4) / f[2] * 360
+			local arco = distancia(g, Config.ANGULO_ARCO)
+			local cascada = math.min(distancia(g, Config.ANGULOS_CASCADA[1]), distancia(g, Config.ANGULOS_CASCADA[2]))
+			if arco > 15 then
+				local h = r:NextNumber(f[3], f[4])
+				if arco < 26 then h *= 0.5 end
+				if cascada < 5 then h = if fila == 3 then 66 elseif fila == 2 then 30 else 3 end
+				local ancho = 2 * math.pi * f[1] / f[2] * r:NextNumber(1.02, 1.2)
+				local c = en(g, f[1] + r:NextNumber(-4, 4), 0) * CFrame.Angles(0, r:NextNumber(-0.12, 0.12), 0)
+				pieza(m, "caja", Vector3.new(ancho, h + 4, f[5]), c * CFrame.new(0, h / 2 - 2, 0), ({ C.roca, C.rocaOscura, C.rocaClara })[k % 3 + 1], true)
+				pieza(m, "caja", Vector3.new(ancho + 1.6, 2.4, f[5] + 1.6), c * CFrame.new(0, h + 1, 0), if k % 2 == 0 then C.cesped else C.cespedOscuro, true)
+				if cascada > 6 then
+					local arriba = c * CFrame.new(r:NextNumber(-ancho / 4, ancho / 4), h + 2.2, -f[5] / 4)
+					local que = (k + fila) % 5
+					if que == 0 then D.palmera(m, arriba, r:NextNumber(20, 28), r, true)
+					elseif que == 2 then D.helecho(m, arriba, 7, r)
+					elseif que == 3 and fila < 3 then D.flor(m, arriba * CFrame.new(0, 1, 0) * CFrame.Angles(0.5, 0, 0), 4) end
+				end
+			end
+		end
+	end
+
+	-- Dos cascadas con poza de espuma; el agua en movimiento la anima cada cliente
+	for k, g in ipairs(Config.ANGULOS_CASCADA) do
+		local c = en(g, 390, 0)
+		local cas = Instance.new("Model")
+		cas.Name = "Cascada" .. k
+		local hoja = pieza(cas, "caja", Vector3.new(26, 66, 2), c * CFrame.new(0, 34, 0), Color3.fromRGB(120, 214, 248))
+		hoja.Name, hoja.Transparency = "Hoja", 0.15
+		pieza(cas, "caja", Vector3.new(26, 2.4, 14), c * CFrame.new(0, 67.4, 7), Color3.fromRGB(150, 226, 250))
+		pieza(cas, "cilindro", Vector3.new(1, 40, 40), c * CFrame.new(0, 0.3, -20) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromRGB(70, 190, 225))
+		for j = 1, 12 do
+			pieza(cas, "bola", Vector3.one * r:NextNumber(3.5, 7), c * CFrame.new(r:NextNumber(-14, 14), 1, r:NextNumber(-9, -2)), Color3.fromRGB(240, 252, 255)).Transparency = 0.1
+		end
+		for j = 1, 9 do
+			local a = j / 9 * math.pi
+			D.basalto(cas, c * CFrame.new(math.cos(a) * 22, 0, -19 - math.sin(a) * 20), 5, r)
+		end
+		cas.Parent = m
+	end
+
+	-- Gran arco: referencia visual desde cualquier muelle
+	local arco = Instance.new("Model")
+	arco.Name = "Arco"
+	local ca = en(Config.ANGULO_ARCO, 366, 0)
+	D.arco(arco, ca)
+	for _, x in ipairs({ -1, 1 }) do
+		for k = 1, 4 do D.basalto(arco, ca * CFrame.new(x * (46 + k * 6), 0, -10 + k * 6), 22 - k * 2, r) end
+		D.cristal(arco, ca * CFrame.new(x * 70, 9, -14), 34)
+		D.cristal(arco, ca * CFrame.new(x * 32, 0, -18), 14)
+	end
+	arco.Parent = m
+
+	-- Entre parcelas: paseo de arena despejado; grupos en el césped y arrecife bajo el agua
+	for i = 1, Config.PARCELAS do
+		local g = (i - 0.5) / Config.PARCELAS * 360
+		if distancia(g, Config.ANGULO_ARCO) > 8 and distancia(g, Config.ANGULOS_CASCADA[1]) > 8 and distancia(g, Config.ANGULOS_CASCADA[2]) > 8 then
+			D.palmera(m, en(g + 1.5, 285, 0), r:NextNumber(26, 34), r)
+			D.palmera(m, en(g - 2.2, 300, 0), r:NextNumber(20, 26), r)
+			D.basalto(m, en(g - 1, 272, 0), 9, r)
+			D.helecho(m, en(g + 2.4, 270, 0), 6, r)
+			D.flor(m, en(g + 0.4, 266, 1.2) * CFrame.Angles(0.3, 0, 0), 3)
+		end
+		for k = 1, 3 do -- arrecife en el escalón poco profundo
+			local a = g - 7 + k * 3.6
+			local c = en(a, 216 + (k % 2) * 5, -11.8)
+			D.coral(m, c, r:NextNumber(3.5, 5.5), r, if (i + k) % 2 == 0 then C.coral else C.naranja)
+			pieza(m, "caja", Vector3.new(6, 3, 5), c * CFrame.new(4, 0.6, 2) * CFrame.Angles(0.1, k, 0), C.roca)
+		end
+	end
+
+	-- Horizonte: mar abierto tras el arco, islotes y muro invisible
+	for k = 1, 16 do
+		local c = en(k / 16 * 360, 668, -4)
+		pieza(m, "caja", Vector3.new(400, 2, 580), c, Color3.fromRGB(28, 132, 190))
+	end
+	for k, g in ipairs({ 78, 84, 97, 104 }) do
+		local c = en(g, 800 + k * 30, -4)
+		for j = 1, 3 do
+			local h = 22 + ((k + j) % 3) * 14
+			pieza(m, "caja", Vector3.new(38, h, 34), c * CFrame.new((j - 2) * 26, h / 2, 0) * CFrame.Angles(0, j, 0), C.roca)
+			pieza(m, "caja", Vector3.new(40, 4, 36), c * CFrame.new((j - 2) * 26, h, 0) * CFrame.Angles(0, j, 0), C.cespedOscuro)
+		end
+	end
+	for k = 1, 32 do
+		local w = pieza(m, "caja", Vector3.new(80, 260, 2), en(k / 32 * 360, 384, 100), C.roca, true)
+		w.Name, w.Transparency, w.CastShadow, w.CanQuery = "Limite", 1, false, false
+	end
+	m.Parent = workspace
 end
 
 function Mundo.iniciar()
+	local viejo = workspace:FindFirstChild("Parcelas")
+	if viejo then viejo:Destroy() end
+	table.clear(Mundo.parcelas)
 	Mundo.terreno()
+	Mundo.luz()
+	Mundo.decorado()
 	local c = Instance.new("Folder")
 	c.Name = "Parcelas"
 	for i = 1, Config.PARCELAS do
@@ -724,7 +1296,7 @@ return Mundo
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="13">
+      <Item class="Script" referent="15">
         <Properties>
           <string name="Name">Principal</string>
           <token name="RunContext">0</token>
@@ -741,6 +1313,8 @@ local Peces = require(Compartido:WaitForChild("Peces"))
 local Datos = require(script.Parent:WaitForChild("Datos"))
 local Mundo = require(script.Parent:WaitForChild("Mundo"))
 local Batallas = require(script.Parent:WaitForChild("Batallas"))
+local Cana = require(script.Parent:WaitForChild("Cana"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
 
 type Pesca = { pica: number? }
 type Sesion = {
@@ -846,6 +1420,11 @@ local function darHuevo(s: Sesion)
 	Evento:FireAllClients("Mensaje", "🥚 ¡" .. s.jugador.DisplayName .. " consiguió un huevo de " .. Config.ESPECIES[id].nombre .. "!")
 end
 
+-- Sedal y flotador visibles para todo el servidor
+local function boya(s: Sesion, fase: string, pez: string?)
+	Evento:FireAllClients("Boya", { uid = s.jugador.UserId, fase = fase, pez = pez })
+end
+
 local acciones: { [string]: (Sesion, any) -> () } = {}
 
 function acciones.Lanzar(s: Sesion)
@@ -855,14 +1434,17 @@ function acciones.Lanzar(s: Sesion)
 	local p: Pesca = { pica = nil }
 	s.pesca = p
 	avisar(s.jugador, "Lanzado", nil)
+	boya(s, "lanzar")
 	task.delay(azar:NextNumber(1.2, 3), function()
 		if s.pesca ~= p then return end
 		p.pica = os.clock()
 		avisar(s.jugador, "Pica", nil)
+		boya(s, "pica")
 		task.delay(Config.VENTANA_PICADA + 0.5, function()
 			if s.pesca == p then
 				s.pesca = nil
 				avisar(s.jugador, "Captura", { ok = false, texto = "Se escapó..." })
+				boya(s, "fin")
 			end
 		end)
 	end)
@@ -872,6 +1454,9 @@ function acciones.Tirar(s: Sesion)
 	local p = s.pesca
 	if not p then return end
 	s.pesca = nil
+	local captura: string? = nil
+	-- Pase lo que pase, todos recogen el sedal al acabar esta función
+	task.defer(function() boya(s, "fin", captura) end)
 	if not p.pica then return avisar(s.jugador, "Captura", { ok = false, texto = "¡Demasiado pronto!" }) end
 	local reaccion = os.clock() - p.pica - math.min(s.jugador:GetNetworkPing() * 2, 0.4)
 	if reaccion > Config.VENTANA_PICADA or not enOrilla(s.jugador) then
@@ -883,6 +1468,7 @@ function acciones.Tirar(s: Sesion)
 	local lista = porRareza[r]
 	local id = lista[azar:NextInteger(1, #lista)]
 	s.datos.inventario[id] = (s.datos.inventario[id] or 0) + 1
+	captura = id
 	avisar(s.jugador, "Captura", { ok = true, id = id, perfecta = perfecta })
 	if azar:NextNumber() < Config.RAREZAS[r].huevo then darHuevo(s) end
 	sincronizar(s)
@@ -995,6 +1581,7 @@ local function pelear(s: Sesion, rival: Sesion?)
 	local participantes: { [Batallas.Luchador]: Sesion } = { [a] = s }
 	if rival then participantes[b] = rival end
 	for l, x in pairs(participantes) do
+		if x.pesca then boya(x, "fin") end
 		x.estado, x.luchador, x.pesca, x.retoDe = "Batalla", l, nil, nil
 	end
 	task.spawn(Batallas.luchar, a, b, avisar, function(gana: Batallas.Luchador, pierde: Batallas.Luchador)
@@ -1087,7 +1674,8 @@ local function entrar(j: Player)
 	j.RespawnLocation = parcela.aparicion
 	local function colocar(c: Model)
 		task.wait(0.1)
-		if c.Parent then c:PivotTo(parcela.aparicion.CFrame * CFrame.new(0, 4, 0)) end
+		if c.Parent then c:PivotTo(T.aparicion(parcela.indice) * CFrame.new(0, 3.2, 0)) end
+		Cana.dar(c)
 	end
 	j.CharacterAdded:Connect(colocar)
 	if j.Character then task.spawn(colocar, j.Character) end
@@ -1162,23 +1750,202 @@ end)
       </Item>
     </Item>
   </Item>
-  <Item class="StarterPlayer" referent="14">
+  <Item class="StarterPlayer" referent="16">
     <Properties>
       <string name="Name">StarterPlayer</string>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="15">
+    <Item class="StarterPlayerScripts" referent="17">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="16">
+      <Item class="Folder" referent="18">
         <Properties>
           <string name="Name">LeviathanCliente</string>
         </Properties>
-        <Item class="ModuleScript" referent="17">
+        <Item class="ModuleScript" referent="19">
+          <Properties>
+            <string name="Name">Ambiente</string>
+            <string name="Source"><![CDATA[--!strict
+-- Vida de la laguna, solo decorativa y local: bancos de peces, siluetas lejanas, salpicaduras,
+-- cascadas, burbujas del acuario propio, espuma y tono submarino. Todas las piezas se reutilizan.
+local Lighting = game:GetService("Lighting")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Compartido = ReplicatedStorage:WaitForChild("Compartido")
+local Config = require(Compartido:WaitForChild("Config"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+local Efectos = require(script.Parent:WaitForChild("Efectos"))
+local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
+
+local Ambiente = {}
+local SILUETA = Color3.fromRGB(26, 78, 120)
+local ESPUMA = Color3.fromRGB(232, 250, 255)
+
+function Ambiente.iniciar()
+	local carpeta = Instance.new("Folder")
+	carpeta.Name = "AmbienteLocal"
+	carpeta.Parent = workspace
+	local partes: { BasePart } = {}
+	local marcos: { CFrame } = {}
+	local function parte(tam: Vector3, color: Color3, transparencia: number, esfera: boolean?): Part
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Material = Enum.Material.SmoothPlastic
+		p.Size, p.Color, p.Transparency = tam, color, transparencia
+		p.CFrame = CFrame.new(0, -90, 0)
+		if esfera then
+			local m = Instance.new("SpecialMesh")
+			m.MeshType = Enum.MeshType.Sphere
+			m.Parent = p
+		end
+		p.Parent = carpeta
+		return p
+	end
+	local function mover(p: BasePart, cf: CFrame)
+		table.insert(partes, p)
+		table.insert(marcos, cf)
+	end
+
+	-- Bancos: siluetas planas de un solo tono, distintas de los peces que se pescan
+	local bancos: { any } = {}
+	for k = 1, 4 do
+		local b = { angulo = k * 1.57 + 0.5, radio = 150 + (k % 2) * 34, y = -10 - (k % 2) * 3, peces = {} :: { any } }
+		for i = 1, 8 do
+			table.insert(b.peces, { cuerpo = parte(Vector3.new(0.5, 0.9, 2.2), SILUETA, 0.15, true), cola = parte(Vector3.new(0.15, 0.8, 0.7), SILUETA, 0.15), fase = i / 8 * 2 * math.pi })
+		end
+		table.insert(bancos, b)
+	end
+	-- Siluetas enormes en el fondo cuando nadie ha liberado su criatura
+	local colosos: { any } = {}
+	for k = 1, 2 do
+		local c = { radio = 60 + k * 45, fase = k * 2.6, seg = {} :: { Part } }
+		for i = 1, 9 do
+			local g = 9 * math.sin((i + 0.6) / 10.5 * math.pi)
+			table.insert(c.seg, parte(Vector3.new(g, g * 0.8, 9), Color3.fromRGB(16, 46, 84), 0.2, true))
+		end
+		table.insert(colosos, c)
+	end
+	for k = 1, 6 do
+		local a = k / 6 * 2 * math.pi + 0.3
+		local r = parte(Vector3.new(7, 46, 0.4), Color3.fromRGB(190, 240, 255), 0.93)
+		r.Material = Enum.Material.Neon
+		r.CFrame = CFrame.new(math.cos(a) * 176, -24, math.sin(a) * 176) * CFrame.Angles(0.35, a, 0.2)
+	end
+	local espumas: { Part } = {}
+	for i = 1, 36 do espumas[i] = parte(Vector3.new(5, 0.7, 5), ESPUMA, 0.25, true) end
+	local burbujas: { Part } = {}
+	for i = 1, 9 do burbujas[i] = parte(Vector3.one * (0.35 + (i % 3) * 0.2), Color3.fromRGB(215, 248, 255), 0.35, true) end
+	-- Franjas de agua que caen por las cascadas
+	local franjas: { any } = {}
+	local decorado = workspace:WaitForChild("Decorado", 15)
+	for _, m in ipairs(if decorado then decorado:GetChildren() else {}) do
+		local hoja = m:FindFirstChild("Hoja")
+		if hoja and hoja:IsA("BasePart") then
+			for i = 1, 12 do
+				table.insert(franjas, { base = hoja.CFrame, x = ((i * 7) % 12 - 5.5) * 2.1, fase = i * 0.37, p = parte(Vector3.new(1.4, 9 + i % 4 * 3, 0.5), ESPUMA, 0.1) })
+			end
+		end
+	end
+
+	local tono = Instance.new("ColorCorrectionEffect")
+	tono.Name, tono.TintColor, tono.Enabled = "LagunaSubmarina", Color3.fromRGB(150, 220, 245), false
+	tono.Parent = Lighting
+	local atmosfera = Lighting:FindFirstChildOfClass("Atmosphere")
+	local densidad = if atmosfera then atmosfera.Density else 0
+
+	local proximaSalpicadura = 3
+	local reloj = 0
+	RunService.Heartbeat:Connect(function(dt)
+		reloj += dt
+		local t = reloj
+		local cam = workspace.CurrentCamera.CFrame.Position
+		table.clear(partes)
+		table.clear(marcos)
+
+		for k, b in ipairs(bancos) do
+			local a = b.angulo + t * 0.035 * (if k % 2 == 0 then 1 else -1)
+			local centro = Vector3.new(math.cos(a) * b.radio, b.y, math.sin(a) * b.radio)
+			if (centro - cam).Magnitude < 260 then
+				for i, p in ipairs(b.peces) do
+					local f = p.fase + t * 0.7
+					local r = 7 + (i % 3) * 1.6
+					local pos = centro + Vector3.new(math.cos(f) * r, math.sin(t + i) * 0.8, math.sin(f) * r)
+					local cf = CFrame.lookAt(pos, pos + Vector3.new(-math.sin(f), 0, math.cos(f)))
+					mover(p.cuerpo, cf)
+					mover(p.cola, cf * CFrame.new(0, 0, 1.1) * CFrame.Angles(0, math.sin(t * 9 + i) * 0.5, 0) * CFrame.new(0, 0, 0.3))
+				end
+			end
+		end
+
+		local solos = not Monstruos.hayLiberados()
+		for _, c in ipairs(colosos) do
+			for i, p in ipairs(c.seg) do
+				local a = c.fase + (t * 7 - i * 6) / c.radio
+				local y = if solos then -27 + math.sin(t * 0.4 - i * 0.5) * 2 else -90
+				local pos = Vector3.new(math.cos(a) * c.radio, y, math.sin(a) * c.radio)
+				mover(p, CFrame.lookAt(pos, pos + Vector3.new(-math.sin(a), 0, math.cos(a))))
+			end
+		end
+
+		for _, f in ipairs(franjas) do
+			local u = (t * 0.55 + f.fase) % 1
+			mover(f.p, f.base * CFrame.new(f.x, 30 - u * 58, -1.3))
+		end
+
+		local n = 0
+		Monstruos.enSuperficie(function(pos, radio)
+			for lado = -1, 1, 2 do
+				if n < #espumas then
+					n += 1
+					local g = radio * 1.5
+					espumas[n].Size = Vector3.new(g, 0.8, g)
+					mover(espumas[n], CFrame.new(pos.X + lado * radio * 0.8, Config.NIVEL_AGUA + 0.2, pos.Z + lado * radio * 0.6))
+				end
+			end
+		end)
+		for i = n + 1, #espumas do
+			if espumas[i].CFrame.Position.Y > -80 then mover(espumas[i], CFrame.new(0, -90, 0)) end
+		end
+
+		local ficha = (workspace:FindFirstChild("Monstruos") :: any):FindFirstChild("M" .. Players.LocalPlayer.UserId)
+		local propio = ficha and ficha:GetAttribute("Estado") == "Acuario"
+		for i, b in ipairs(burbujas) do
+			if propio then
+				local u = (t * 0.16 + i * 0.113) % 1
+				local base = T.centroAcuario((ficha:GetAttribute("Parcela") :: any) or 1)
+				mover(b, base * CFrame.new(({ 19, -19, 14 })[i % 3 + 1] + math.sin(t * 2 + i) * 0.6, -9 + u * 17, 7 + math.cos(t + i)))
+			else
+				mover(b, CFrame.new(0, -90, 0))
+			end
+		end
+		workspace:BulkMoveTo(partes, marcos, Enum.BulkMoveMode.FireCFrameChanged)
+
+		if t > proximaSalpicadura then -- saltitos lejanos
+			proximaSalpicadura = t + 4 + math.random() * 5
+			local a, r = math.random() * 6.28, 60 + math.random() * 120
+			local pos = Vector3.new(math.cos(a) * r, Config.NIVEL_AGUA, math.sin(a) * r)
+			if (pos - cam).Magnitude < 320 then Efectos.salpicar(pos, 13, 6) end
+		end
+		local dentro = cam.Y < Config.NIVEL_AGUA and Vector3.new(cam.X, 0, cam.Z).Magnitude < Config.RADIO_OCEANO
+		if dentro ~= tono.Enabled then
+			tono.Enabled = dentro
+			if atmosfera then atmosfera.Density = if dentro then 0.5 else densidad end
+		end
+	end)
+end
+
+return Ambiente
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="20">
           <Properties>
             <string name="Name">Cinematica</string>
             <string name="Source"><![CDATA[--!strict
--- La escena estrella: embestidas → cristal roto → salto → ola gigante.
+-- Liberación: anticipación → grietas → ruptura → salto → impacto → seguimiento submarino → salida con rugido y ola.
+-- Todo se calcula desde T0 (hora del servidor), así que efectos y monstruo van a la par en cada cliente.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Compartido = ReplicatedStorage:WaitForChild("Compartido")
@@ -1189,93 +1956,119 @@ local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
 
 local Cinematica = {}
 local activa: (() -> ())? = nil
+export type Escape = { ficha: string, dueno: number, nombre: string, parcela: number, t0: number }
 
 function Cinematica.saltar()
 	if activa then activa() end
 end
 
-local function camara(e: { ficha: string, parcela: number, t0: number }, mover: boolean, alTerminar: () -> ())
+function Cinematica.camara(e: Escape, reducido: boolean, alTerminar: () -> ())
 	Cinematica.saltar()
+	local E = Config.ESCAPE
+	if workspace:GetServerTimeNow() - e.t0 >= E.camara - 0.5 then return alTerminar() end
 	local cam = workspace.CurrentCamera
-	local fovAntes = cam.FieldOfView
-	local cf = T.parcela(e.parcela)
-	local afuera = cf.Position.Unit
-	local lado = cf.RightVector
-	local impacto = T.puntoImpacto(e.parcela)
+	local tipo, fov, sujeto = cam.CameraType, cam.FieldOfView, cam.CameraSubject
+	if tipo == Enum.CameraType.Scriptable then tipo = Enum.CameraType.Custom end
+	local conexiones: { RBXScriptConnection } = {}
 	local terminada = false
-	cam.CameraType = Enum.CameraType.Scriptable
 	local function fin()
 		if terminada then return end
 		terminada = true
 		activa = nil
 		RunService:UnbindFromRenderStep("LeviathanCamara")
-		cam.CameraType = Enum.CameraType.Custom
-		cam.FieldOfView = fovAntes
+		for _, c in ipairs(conexiones) do c:Disconnect() end
+		cam.CameraType, cam.FieldOfView = tipo, fov
+		-- Si reapareció, el sujeto antiguo ya no vale: se usa el humanoide actual
+		local p = Players.LocalPlayer.Character
+		cam.CameraSubject = (p and p:FindFirstChildOfClass("Humanoid")) or sujeto
 		alTerminar()
 	end
 	activa = fin
+	local personaje = Players.LocalPlayer.Character
+	local h = personaje and personaje:FindFirstChildOfClass("Humanoid")
+	if h then table.insert(conexiones, h.Died:Connect(fin)) end
+	table.insert(conexiones, Players.LocalPlayer.CharacterAdded:Connect(fin))
+
+	local cf = T.parcela(e.parcela)
+	local tanque = T.centroAcuario(e.parcela)
+	local afuera, lado = cf.Position.Unit, cf.RightVector
+	local impacto = T.puntoImpacto(e.parcela)
+	cam.CameraType = Enum.CameraType.Scriptable
 	RunService:BindToRenderStep("LeviathanCamara", Enum.RenderPriority.Camera.Value + 1, function()
 		local t = workspace:GetServerTimeNow() - e.t0
-		local E = Config.ESCAPE
 		if t >= E.camara then return fin() end
 		local cabeza = Monstruos.cabeza(e.ficha) or impacto
-		local temblor = 0
-		local vista: CFrame
+		local L = Monstruos.largo(e.ficha)
+		local temblor, vista = 0, cam.CFrame
 		if t < E.rotura then
-			-- Plano 1: frente al cristal, acercándose
-			local k = math.clamp(t / E.rotura, 0, 1)
-			local pos = (T.centroAcuario(e.parcela) * CFrame.new(14 - 10 * k, -7, -58 + 14 * k)).Position
-			vista = CFrame.lookAt(pos, T.centroAcuario(e.parcela).Position)
-			cam.FieldOfView = 62 - 10 * k
-			if t > 0.8 then temblor = 1.3 * math.exp(-((t + 0.05) % 1) * 5) end
+			-- 1. Frente al cristal, acercándose con cada golpe
+			local k = T.suave(t / E.rotura)
+			vista = CFrame.lookAt((tanque * CFrame.new(20 - 12 * k, -2 - 3 * k, -52 + 12 * k)).Position, (tanque * CFrame.new(0, -1, -4)).Position)
+			cam.FieldOfView = 60 - 12 * k
+			for _, g in ipairs(E.golpes) do
+				if t > g then temblor = math.max(temblor, 1.3 * math.exp(-(t - g) * 4)) end
+			end
 		elseif t < E.impacto then
-			-- Plano 2: contrapicado siguiendo el salto
+			-- 2. Contrapicado desde el agua, siguiendo el arco del salto
 			local k = (t - E.rotura) / (E.impacto - E.rotura)
-			local pos = afuera * (205 - 30 * k) + lado * (75 + 20 * k) + Vector3.new(0, 9, 0)
-			vista = CFrame.lookAt(pos, cabeza)
+			vista = CFrame.lookAt(afuera * (190 - 40 * k) + lado * (-135 + 10 * k) + Vector3.new(0, 14 + 10 * k, 0), cabeza:Lerp(afuera * 190 + Vector3.new(0, 14, 0), 0.4))
+			cam.FieldOfView = 64
+			temblor = 1.4 * math.exp(-(t - E.rotura) * 2)
+		elseif t < E.impacto + 1.3 then
+			-- 3. Impacto y nacimiento de la ola, desde lo alto
+			local k = (t - E.impacto) / 1.3
+			vista = CFrame.lookAt(afuera * 10 + lado * (92 - 10 * k) + Vector3.new(0, 62 + 10 * k, 0), impacto)
+			cam.FieldOfView = 66
+			temblor = 2 * math.exp(-(t - E.impacto) * 2.5)
+		elseif t < E.salida + 0.35 then
+			-- 4. Bajo el agua, junto a la criatura
+			vista = CFrame.lookAt(cabeza + lado * (L * 0.62) - afuera * (L * 0.5) + Vector3.new(0, -2, 0), cabeza + afuera * L * 0.15)
 			cam.FieldOfView = 70
-			temblor = 1.2 * (1 - k)
 		else
-			-- Plano 3: la ola vista desde lo alto
-			local k = (t - E.impacto) / (E.camara - E.impacto)
-			local pos = afuera * (-40 - 60 * k) + lado * (90 - 40 * k) + Vector3.new(0, 75 + 45 * k, 0)
-			vista = CFrame.lookAt(pos, impacto + afuera * 40 * k)
-			cam.FieldOfView = 72
-			temblor = 2.2 * math.exp(-(t - E.impacto) * 2)
+			-- 5. Emerge rugiendo; la cámara queda a ras de agua y se aleja
+			local k = T.suave((t - E.salida - 0.35) / (E.camara - E.salida - 0.35))
+			local centro = impacto - afuera * 60 + lado * 34
+			vista = CFrame.lookAt(centro - afuera * (62 + 26 * k) + lado * (24 + 14 * k) + Vector3.new(0, 8 + 14 * k, 0), centro:Lerp(cabeza, 0.75) + Vector3.new(0, 6, 0))
+			cam.FieldOfView = 64
+			if t > E.rugido then temblor = 1.1 * math.exp(-(t - E.rugido) * 1.4) end
 		end
-		if not mover then temblor = 0 end
-		local r = os.clock() * 28
-		cam.CFrame = vista * CFrame.new(math.noise(r, 0) * temblor, math.noise(0, r) * temblor, 0)
+		if reducido then temblor = 0 end
+		local r = os.clock() * 22
+		cam.CFrame = vista * CFrame.new(math.noise(r, 0.3) * temblor, math.noise(0.7, r) * temblor, 0)
 	end)
 end
 
-export type Escape = { ficha: string, dueno: number, nombre: string, parcela: number, t0: number }
-
-function Cinematica.escape(e: Escape, verCamara: boolean, reducido: boolean, alTerminar: () -> ())
+-- Efectos en el mundo: los ve todo el servidor, tenga o no la cámara puesta
+function Cinematica.efectos(e: Escape, reducido: boolean)
+	local E = Config.ESCAPE
 	local function en(t: number, f: () -> ())
 		task.delay(math.max(0, e.t0 + t - workspace:GetServerTimeNow()), f)
 	end
-	Efectos.sonido("rugido", 1)
-	en(1, function() Efectos.grietas(e.parcela, 1) end)
-	en(2, function() Efectos.grietas(e.parcela, 2) end)
-	en(Config.ESCAPE.rotura, function() Efectos.romperCristal(e.parcela) end)
-	en(Config.ESCAPE.impacto, function() Efectos.olaGigante(T.puntoImpacto(e.parcela), reducido) end)
-	if verCamara then camara(e, not reducido, alTerminar) end
+	for n, g in ipairs(E.golpes) do
+		en(g, function() Efectos.grietas(e.parcela, n, E.rotura - g) end)
+	end
+	en(E.rotura, function() Efectos.romperCristal(e.parcela) end)
+	en(E.impacto, function() Efectos.olaGigante(T.puntoImpacto(e.parcela), reducido) end)
+	en(E.salida + 0.3, function()
+		local p = Monstruos.cabeza(e.ficha)
+		if p then Efectos.salpicar(Vector3.new(p.X, Config.NIVEL_AGUA, p.Z), 60, 28) end
+	end)
+	en(E.rugido, function() Efectos.sonido("rugido", 1) end)
 end
 
 return Cinematica
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="18">
+        <Item class="ModuleScript" referent="21">
           <Properties>
             <string name="Name">Efectos</string>
             <string name="Source"><![CDATA[--!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
-local TweenService = game:GetService("TweenService")
 local Players = game:GetService("Players")
 local SoundService = game:GetService("SoundService")
+local ContentProvider = game:GetService("ContentProvider")
 local Compartido = ReplicatedStorage:WaitForChild("Compartido")
 local Config = require(Compartido:WaitForChild("Config"))
 local Peces = require(Compartido:WaitForChild("Peces"))
@@ -1285,14 +2078,43 @@ local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
 local Efectos = {}
 local ESPUMA = Color3.fromRGB(215, 245, 255)
 
-function Efectos.sonido(nombre: string, volumen: number?)
-	local id = (Config.SONIDOS :: any)[nombre]
-	if not id or id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId, s.Volume = id, volumen or 0.6
-	s.PlayOnRemove = true
+-- Sonidos: al empezar se comprueba cuáles cargan de verdad; el resto se queda en silencio con un aviso.
+local plantillas: { [string]: Sound } = {}
+function Efectos.cargarSonidos()
+	for nombre, d in pairs(Config.SONIDOS) do
+		task.spawn(function()
+			for _, id in ipairs(d.ids) do
+				local s = Instance.new("Sound")
+				s.Name, s.SoundId, s.Volume, s.PlaybackSpeed = "Leviathan_" .. nombre, id, d.volumen, d.velocidad
+				s.Parent = SoundService
+				local ok = false
+				ContentProvider:PreloadAsync({ s }, function(_, estado)
+					if estado == Enum.AssetFetchStatus.Success then ok = true end
+				end)
+				if ok then
+					plantillas[nombre] = s
+					return
+				end
+				s:Destroy()
+			end
+			warn("[Leviathan] No cargó el sonido '" .. nombre .. "'. Pon un ID tuyo en Config.SONIDOS.")
+		end)
+	end
+end
+
+local sonando: { [string]: number } = {}
+function Efectos.sonido(nombre: string, factor: number?)
+	local p = plantillas[nombre]
+	if not p or (sonando[nombre] or 0) >= 2 then return end -- máximo dos a la vez: evita saturar
+	sonando[nombre] = (sonando[nombre] or 0) + 1
+	local s = p:Clone()
+	s.Volume = p.Volume * (factor or 1)
 	s.Parent = SoundService
-	s:Destroy()
+	s:Play()
+	task.delay(Config.SONIDOS[nombre].duracion or math.clamp(s.TimeLength / s.PlaybackSpeed, 0.3, 5), function()
+		sonando[nombre] -= 1
+		s:Destroy()
+	end)
 end
 
 local function trozo(tam: Vector3, cf: CFrame, color: Color3, transparencia: number): Part
@@ -1333,16 +2155,27 @@ function Efectos.salpicar(pos: Vector3, fuerza: number, cantidad: number)
 	end
 end
 
-function Efectos.comer(ficha: string, desde: Vector3, peces: { string })
+-- La comida vuela hasta el agua, se hunde despacio y la criatura va a buscarla
+function Efectos.comer(ficha: string, desde: Vector3, peces: { string }, parcela: number?)
 	for i, id in ipairs(peces) do
-		task.delay((i - 1) * 0.12, function()
-			local m = Peces.modelo(id, 2.5)
+		task.delay((i - 1) * 0.16, function()
+			local m = Peces.modelo(id, 2.2)
 			if not m then return end
 			m.Parent = workspace.CurrentCamera
-			animar(0.8, function(k)
-				local meta = Monstruos.cabeza(ficha) or desde
-				local p = desde:Lerp(meta, k) + Vector3.new(0, 22 * 4 * k * (1 - k), 0)
-				m:PivotTo(CFrame.new(p) * CFrame.Angles(k * 6, k * 4, 0))
+			local caida = if parcela then T.dentroAcuario(parcela, desde + Vector3.new(0, 20, 0), 6) else nil
+			animar(1.15, function(k)
+				local cabeza = Monstruos.cabeza(ficha) or desde
+				local p: Vector3
+				if caida then
+					local agua = caida - Vector3.new(0, 3.5 * math.max(k - 0.55, 0) / 0.45, 0)
+					local v = math.min(k / 0.55, 1)
+					p = desde:Lerp(agua, v) + Vector3.new(0, 9 * 4 * v * (1 - v), 0)
+					if k > 0.4 then Monstruos.seguirComida(ficha, agua) end
+					if k > 0.8 then p = p:Lerp(cabeza, (k - 0.8) / 0.2) end
+				else
+					p = desde:Lerp(cabeza, k) + Vector3.new(0, 22 * 4 * k * (1 - k), 0)
+				end
+				m:PivotTo(CFrame.new(p) * CFrame.Angles(k * 4, k * 3, 0))
 			end, function()
 				m:Destroy()
 				Monstruos.morder(ficha)
@@ -1351,23 +2184,35 @@ function Efectos.comer(ficha: string, desde: Vector3, peces: { string })
 	end
 end
 
--- Grietas que aparecen en el cristal en cada embestida
-function Efectos.grietas(parcela: number, golpe: number)
-	local cf = T.centroAcuario(parcela) * CFrame.new(0, 0, -T.TAMANO_ACUARIO.Z / 2 - 0.6)
-	for _ = 1, 9 * golpe do
-		local largo = 4 + math.random() * 5 * golpe
-		local ang = math.random() * 2 * math.pi
-		local p = trozo(Vector3.new(largo, 0.15, 0.15), cf * CFrame.Angles(0, 0, ang) * CFrame.new(largo / 2 + math.random() * 3 * golpe, 0, 0) * CFrame.Angles(0, 0, math.random() - 0.5), Color3.new(1, 1, 1), 0.1)
-		p.Material = Enum.Material.Neon
-		task.delay(3 - golpe, function() p:Destroy() end)
+-- Grietas sobre el panel que da al océano; se acumulan hasta la rotura
+function Efectos.grietas(parcela: number, golpe: number, dura: number)
+	Efectos.sonido("cristal", 0.5)
+	local tam = T.TAMANO_ACUARIO
+	local cf = T.centroAcuario(parcela) * CFrame.new(0, 0, -tam.Z / 2 - 0.45)
+	for i = 1, 7 + golpe * 3 do
+		local a = i / (7 + golpe * 3) * 2 * math.pi + math.random() * 0.4
+		local p = Vector3.new(math.cos(a), math.sin(a), 0) * 0.8
+		for _ = 1, 1 + golpe do -- cada grieta es una línea quebrada
+			a += (math.random() - 0.5) * 0.9
+			local q = p + Vector3.new(math.cos(a), math.sin(a), 0) * (2 + math.random() * 2.2)
+			q = Vector3.new(math.clamp(q.X, -21, 21), math.clamp(q.Y, -9, 9), 0)
+			local d = q - p
+			if d.Magnitude > 0.3 then
+				local g = trozo(Vector3.new(d.Magnitude + 0.1, 0.16, 0.12), cf * CFrame.new((p + q) / 2) * CFrame.Angles(0, 0, math.atan2(d.Y, d.X)), Color3.new(1, 1, 1), 0.05)
+				g.Material = Enum.Material.Neon
+				task.delay(dura, function() g:Destroy() end)
+			end
+			p = q
+		end
 	end
 end
 
 function Efectos.romperCristal(parcela: number)
 	Efectos.sonido("cristal", 1)
+	Efectos.sonido("agua", 1)
 	local tam = T.TAMANO_ACUARIO
 	local base = T.centroAcuario(parcela) * CFrame.new(0, 0, -tam.Z / 2)
-	for _ = 1, 70 do
+	for _ = 1, 54 do
 		local x, y = (math.random() - 0.5) * tam.X, (math.random() - 0.5) * tam.Y
 		local inicio = base * CFrame.new(x, y, 0)
 		local vel = base:VectorToWorldSpace(Vector3.new(x * 1.2, 12 + y * 0.8 + math.random() * 14, -30 - math.random() * 45))
@@ -1388,9 +2233,8 @@ end
 
 -- Anillo de agua que cruza el océano y empuja a los jugadores de la orilla
 function Efectos.olaGigante(centro: Vector3, reducido: boolean)
-	Efectos.sonido("agua", 1)
 	Efectos.sonido("ola", 1)
-	Efectos.salpicar(centro, 85, 45)
+	Efectos.salpicar(centro, 85, 40)
 	local N = 40
 	local agua, espuma = {}, {}
 	for i = 1, N do
@@ -1400,7 +2244,7 @@ function Efectos.olaGigante(centro: Vector3, reducido: boolean)
 	local empujado = false
 	animar(4.2, function(k)
 		local r = 12 + 250 * k
-		local alto = 34 * math.sin(math.min(k * 5, 1) * math.pi / 2) * (1 - k) ^ 0.7 + 0.5
+		local alto = math.min(30, r * 0.27) * (1 - k) ^ 0.7 + 0.5
 		local ancho = 2 * math.pi * r / N * 1.25
 		for i = 1, N do
 			local a = i / N * 2 * math.pi
@@ -1432,52 +2276,116 @@ function Efectos.olaGigante(centro: Vector3, reducido: boolean)
 	end)
 end
 
--- Boya de pesca local
-local boya: Part? = nil
-function Efectos.lanzarBoya()
-	Efectos.quitarBoya()
-	local c = Players.LocalPlayer.Character
+-- Caña, sedal y flotador de cualquier jugador, dirigidos por los eventos del servidor
+type Lance = { boya: Part, limpiar: { Instance }, brazo: number, raiz: Vector3 }
+local lances: { [number]: Lance } = {}
+
+local function quitar(uid: number)
+	local l = lances[uid]
+	if not l then return end
+	lances[uid] = nil
+	for _, o in ipairs(l.limpiar) do o:Destroy() end
+end
+
+local function lanzar(uid: number)
+	quitar(uid)
+	local j = Players:GetPlayerByUserId(uid)
+	local c = j and j.Character
 	if not c then return end
-	local p = c:GetPivot().Position
+	local cf = c:GetPivot()
+	local p = cf.Position
 	local plano = Vector3.new(p.X, 0, p.Z)
-	local meta = plano.Unit * math.min(plano.Magnitude - 14, Config.RADIO_OCEANO - 12) + Vector3.new(0, Config.NIVEL_AGUA + 0.4, 0)
-	local b = trozo(Vector3.one * 1.6, CFrame.new(p), Color3.fromRGB(255, 70, 60), 0)
+	if plano.Magnitude < 1 then return end
+	local frente = cf.LookVector * Vector3.new(1, 0, 1)
+	local hacia = -plano.Unit
+	if frente.Magnitude > 0.1 and frente.Unit:Dot(hacia) > 0.2 then hacia = frente.Unit end
+	local meta = plano + hacia * 17
+	if meta.Magnitude > Config.RADIO_OCEANO - 6 then meta = meta.Unit * (Config.RADIO_OCEANO - 6) end
+	meta += Vector3.new(0, Config.NIVEL_AGUA + 0.5, 0)
+	local cana = c:FindFirstChild("Cana")
+	local punta = cana and cana:FindFirstChild("Punta")
+	local a1 = punta and punta:FindFirstChildOfClass("Attachment")
+	local b = trozo(Vector3.one * 1.3, CFrame.new(p), Color3.fromRGB(255, 84, 66), 0)
 	b.Shape = Enum.PartType.Ball
-	boya = b
-	local a0, a1 = Instance.new("Attachment"), Instance.new("Attachment")
+	local l: Lance = { boya = b, limpiar = { b }, brazo = 1, raiz = meta }
+	local a0 = Instance.new("Attachment")
 	a0.Parent = b
-	a1.Parent = c:FindFirstChild("RightHand") or c:FindFirstChild("Right Arm") or c:FindFirstChild("HumanoidRootPart")
+	if not a1 then
+		a1 = Instance.new("Attachment")
+		a1.Parent = c:FindFirstChild("HumanoidRootPart")
+		table.insert(l.limpiar, a1)
+	end
 	local hilo = Instance.new("Beam")
-	hilo.Attachment0, hilo.Attachment1, hilo.Width0, hilo.Width1 = a0, a1, 0.08, 0.08
-	hilo.CurveSize0, hilo.FaceCamera = 2, true
+	hilo.Attachment0, hilo.Attachment1, hilo.Width0, hilo.Width1 = a0, a1, 0.07, 0.07
+	hilo.FaceCamera, hilo.Segments = true, 12
 	hilo.Color = ColorSequence.new(Color3.new(1, 1, 1))
 	hilo.Parent = b
-	b.Destroying:Connect(function() a1:Destroy() end)
-	animar(0.5, function(k)
-		b.CFrame = CFrame.new(p:Lerp(meta, k) + Vector3.new(0, 8 * 4 * k * (1 - k), 0))
-	end, function() Efectos.salpicar(meta, 9, 5) end)
+	lances[uid] = l
+	Efectos.sonido("lanzar", if uid == Players.LocalPlayer.UserId then 1 else 0.4)
+	animar(0.55, function(k)
+		if lances[uid] ~= l then return end
+		l.brazo = 1 - k -- latigazo: de atrás hacia delante
+		b.CFrame = CFrame.new(p:Lerp(meta, k) + Vector3.new(0, 9 * 4 * k * (1 - k), 0))
+	end, function()
+		if lances[uid] == l then Efectos.salpicar(meta, 9, 5) end
+	end)
 end
 
-function Efectos.hundirBoya()
-	local b = boya
-	if not b then return end
-	Efectos.sonido("picada")
-	Efectos.salpicar(b.CFrame.Position, 14, 8)
-	TweenService:Create(b, TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, -1, true), { Position = b.CFrame.Position - Vector3.new(0, 1.6, 0) }):Play()
+local function pica(uid: number)
+	local l = lances[uid]
+	if not l then return end
+	if uid == Players.LocalPlayer.UserId then Efectos.sonido("picada") end
+	Efectos.salpicar(l.raiz, 14, 7)
+	animar(Config.VENTANA_PICADA, function(k)
+		if lances[uid] == l then l.boya.CFrame = CFrame.new(l.raiz - Vector3.new(0, math.abs(math.sin(k * 16)) * 1.5, 0)) end
+	end)
 end
 
-function Efectos.quitarBoya()
-	if boya then
-		boya:Destroy()
-		boya = nil
-	end
+local function recoger(uid: number, pez: string?)
+	local l = lances[uid]
+	local desde = l and l.raiz
+	quitar(uid)
+	if not pez or not desde then return end
+	local m = Peces.modelo(pez, 3)
+	if not m then return end
+	m.Parent = workspace.CurrentCamera
+	Efectos.salpicar(desde, 18, 8)
+	Efectos.sonido("agua", 0.6)
+	animar(1.6, function(k) -- el pez salta del agua y se queda un instante sobre el pescador
+		local j = Players:GetPlayerByUserId(uid)
+		local c = j and j.Character
+		local meta = (if c then c:GetPivot().Position else desde) + Vector3.new(0, 5.5, 0)
+		local v = math.min(k / 0.45, 1)
+		m:PivotTo(CFrame.new(desde:Lerp(meta, v) + Vector3.new(0, 7 * 4 * v * (1 - v), 0)) * CFrame.Angles(0, k * 9, math.sin(k * 40) * 0.25))
+	end, function() m:Destroy() end)
+end
+
+function Efectos.boya(d: { uid: number, fase: string, pez: string? })
+	if d.fase == "lanzar" then lanzar(d.uid) elseif d.fase == "pica" then pica(d.uid) else recoger(d.uid, d.pez) end
+end
+
+-- Postura del brazo mientras se pesca (se suma a la animación normal del avatar)
+function Efectos.iniciarPostura()
+	RunService.Stepped:Connect(function()
+		for uid, l in pairs(lances) do
+			local j = Players:GetPlayerByUserId(uid)
+			local c = j and j.Character
+			if not c then
+				quitar(uid)
+			else
+				local brazo = c:FindFirstChild("RightUpperArm")
+				local hombro = brazo and brazo:FindFirstChild("RightShoulder")
+				if hombro and hombro:IsA("Motor6D") then hombro.Transform = CFrame.Angles(math.rad(48 + 95 * l.brazo), 0, 0) end
+			end
+		end
+	end)
 end
 
 return Efectos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="19">
+        <Item class="ModuleScript" referent="22">
           <Properties>
             <string name="Name">Interfaz</string>
             <string name="Source"><![CDATA[--!strict
@@ -1490,12 +2398,13 @@ local Config = require(Compartido:WaitForChild("Config"))
 local Reglas = require(Compartido:WaitForChild("Reglas"))
 local Peces = require(Compartido:WaitForChild("Peces"))
 
-local Interfaz = {}
-local FONDO = Color3.fromRGB(14, 34, 54)
-local PANEL = Color3.fromRGB(24, 56, 84)
-local TURQUESA = Color3.fromRGB(40, 190, 200)
-local ROJO = Color3.fromRGB(235, 75, 75)
-local VERDE = Color3.fromRGB(70, 200, 105)
+local Interfaz = { alVer = nil :: (() -> ())? }
+local FONDO = Color3.fromRGB(20, 28, 66)
+local PANEL = Color3.fromRGB(38, 50, 104)
+local TURQUESA = Color3.fromRGB(24, 158, 176)
+local ORO = Color3.fromRGB(246, 186, 52)
+local ROJO = Color3.fromRGB(214, 64, 78)
+local VERDE = Color3.fromRGB(40, 158, 92)
 local BLANCO = Color3.new(1, 1, 1)
 
 local function crear(clase: string, props: { [string]: any }, padre: Instance?): any
@@ -1517,6 +2426,9 @@ local function boton(padre: Instance, props: { [string]: any }, alPulsar: () -> 
 	local b = crear("TextButton", { Font = Enum.Font.FredokaOne, TextColor3 = BLANCO, TextSize = 18, BackgroundColor3 = TURQUESA, BorderSizePixel = 0, TextWrapped = true }, nil)
 	for k, v in pairs(props) do b[k] = v end
 	esquina(b, 12)
+	-- Volumen: luz arriba, sombra abajo
+	crear("UIGradient", { Rotation = 90, Color = ColorSequence.new(BLANCO, Color3.fromRGB(196, 200, 222)) }, b)
+	crear("UIStroke", { Thickness = 2, Color = FONDO, ApplyStrokeMode = Enum.ApplyStrokeMode.Border, Transparency = 0.2 }, b)
 	local escala = crear("UIScale", {}, b)
 	b.Activated:Connect(function()
 		escala.Scale = 0.92
@@ -1531,7 +2443,8 @@ local pantalla: ScreenGui
 local raiz: Frame
 local barraNombre: TextLabel, barraRelleno: Frame, barraTexto: TextLabel, pista: TextLabel
 local filaDieta: Frame
-local pescar: TextButton, romper: TextButton, saltar: TextButton
+local principal: TextButton, romper: TextButton, saltar: TextButton, ver: TextButton
+local barra: Frame
 local panel: Frame, tituloPanel: TextLabel, lista: ScrollingFrame
 local avisos: Frame
 local combate: Frame, combateTexto: TextLabel
@@ -1540,6 +2453,10 @@ local reto: Frame, retoTexto: TextLabel
 local enviar: (string, any?) -> ()
 local abierto = ""
 local ultimo: any = nil
+local enPesca: { texto: string, color: string }? = nil
+local zona = ""
+local puedeRomper = false
+local refrescarPrincipal: () -> ()
 
 function Interfaz.mensaje(t: string, color: Color3?)
 	local m = texto(avisos, {
@@ -1560,13 +2477,40 @@ function Interfaz.mensaje(t: string, color: Color3?)
 end
 
 local function icono(padre: Instance, id: string)
-	local v = crear("ViewportFrame", { Size = UDim2.fromOffset(64, 52), Position = UDim2.fromOffset(6, 5), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190) }, padre)
+	local v = crear("ViewportFrame", { Size = UDim2.fromOffset(46, 46), Position = UDim2.fromOffset(4, 8), BackgroundTransparency = 1, Ambient = Color3.fromRGB(190, 190, 190) }, padre)
 	local m = Peces.modelo(id, 2)
 	if not m then return end
 	m.Parent = v
 	local centro = m:GetBoundingBox().Position
 	local cam = crear("Camera", { FieldOfView = 40, CFrame = CFrame.lookAt(centro + Vector3.new(2.2, 1, -1.6), centro) }, v)
 	v.CurrentCamera = cam
+end
+
+-- Iconos con volumen: miniaturas 3D hechas con piezas, sin imágenes externas
+local function iconoBoton(padre: Instance, cual: string)
+	local v = crear("ViewportFrame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 2), Size = UDim2.fromOffset(44, 36), BackgroundTransparency = 1, Ambient = Color3.fromRGB(200, 200, 210), LightDirection = Vector3.new(-1, -2, -1) }, padre)
+	local function p(tam: Vector3, cf: CFrame, color: Color3, esfera: boolean?)
+		local o = crear("Part", { Anchored = true, Size = tam, CFrame = cf, Color = color, Material = Enum.Material.SmoothPlastic }, v)
+		if esfera then crear("SpecialMesh", { MeshType = Enum.MeshType.Sphere }, o) end
+	end
+	if cual == "Peces" then
+		p(Vector3.new(0.8, 1.2, 2), CFrame.new(0, 0, 0.1), Color3.fromRGB(255, 140, 56), true)
+		p(Vector3.new(0.82, 1.1, 0.3), CFrame.new(0, 0, -0.2), BLANCO, true)
+		p(Vector3.new(0.2, 1, 0.7), CFrame.new(0, 0, 1.2) * CFrame.Angles(0.78, 0, 0), ORO)
+		p(Vector3.new(0.3, 0.3, 0.3), CFrame.new(0.34, 0.2, -0.5), Color3.fromRGB(20, 20, 30), true)
+	elseif cual == "Huevos" then
+		p(Vector3.new(1.6, 2.1, 1.6), CFrame.new(), Color3.fromRGB(92, 224, 214), true)
+		p(Vector3.new(0.5, 0.6, 0.5), CFrame.new(0.6, 0.3, -0.25), ORO, true)
+		p(Vector3.new(0.4, 0.45, 0.4), CFrame.new(0.55, -0.45, 0.35), ORO, true)
+	else
+		for _, x in ipairs({ -1, 1 }) do
+			local c = CFrame.Angles(0, math.rad(70), 0) * CFrame.new(0, 0, x * 0.12) * CFrame.Angles(0, 0, x * 0.75)
+			p(Vector3.new(0.34, 1.9, 0.14), c * CFrame.new(0, 0.35, 0), Color3.fromRGB(222, 236, 248))
+			p(Vector3.new(1, 0.22, 0.26), c * CFrame.new(0, -0.65, 0), ORO)
+			p(Vector3.new(0.24, 0.6, 0.22), c * CFrame.new(0, -1, 0), Color3.fromRGB(120, 72, 50))
+		end
+	end
+	v.CurrentCamera = crear("Camera", { FieldOfView = 36, CFrame = CFrame.lookAt(Vector3.new(4.2, 1.2, -1.4), Vector3.new(0, 0, 0.1)) }, v)
 end
 
 local function fila(alto: number): Frame
@@ -1596,9 +2540,9 @@ local function dibujarPeces(e: any)
 			local f = fila(62)
 			icono(f, id)
 			local r = Config.RAREZAS[pez.rareza]
-			texto(f, { Position = UDim2.fromOffset(76, 6), Size = UDim2.new(1, -170, 0, 26), Text = id .. " x" .. e.inventario[id], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
-			texto(f, { Position = UDim2.fromOffset(76, 33), Size = UDim2.new(1, -170, 0, 20), Text = r.nombre .. " · " .. pez.elemento, TextColor3 = r.color, TextSize = 14, TextXAlignment = Enum.TextXAlignment.Left })
-			boton(f, { Position = UDim2.new(1, -88, 0, 9), Size = UDim2.fromOffset(80, 44), Text = "Dar" }, function() enviar("Alimentar", id) end)
+			texto(f, { Position = UDim2.fromOffset(54, 9), Size = UDim2.new(1, -122, 0, 22), Text = id .. " x" .. e.inventario[id], TextXAlignment = Enum.TextXAlignment.Left, TextScaled = true })
+			texto(f, { Position = UDim2.fromOffset(54, 34), Size = UDim2.new(1, -122, 0, 16), Text = r.nombre .. " · " .. pez.elemento, TextColor3 = r.color, TextScaled = true, TextXAlignment = Enum.TextXAlignment.Left })
+			boton(f, { Position = UDim2.new(1, -62, 0, 9), Size = UDim2.fromOffset(56, 44), Text = "Dar" }, function() enviar("Alimentar", id) end)
 		end
 	end
 end
@@ -1661,43 +2605,53 @@ local function alternar(cual: string)
 	panel.Visible = abierto ~= ""
 	tituloPanel.Text = cual
 	redibujar()
+	refrescarPrincipal()
 end
 
-function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> (), alSaltar: () -> (), alReducir: () -> boolean)
+function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPrincipal: (string) -> (), alSaltar: () -> (), alReducir: () -> boolean)
 	enviar = enviarAccion
 	pantalla = crear("ScreenGui", { Name = "Leviathan", ResetOnSpawn = false, IgnoreGuiInset = false }, Players.LocalPlayer:WaitForChild("PlayerGui"))
 	raiz = crear("Frame", { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1 }, pantalla)
 
-	-- Estado del monstruo
-	local barra = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.42, 0, 0, 82), BackgroundColor3 = FONDO, BackgroundTransparency = 0.2 }, raiz)
-	crear("UISizeConstraint", { MaxSize = Vector2.new(460, 82), MinSize = Vector2.new(260, 82) }, barra)
-	esquina(barra, 14)
-	barraNombre = texto(barra, { Position = UDim2.fromOffset(10, 4), Size = UDim2.new(1, -20, 0, 24), TextScaled = true, Text = "Cargando..." })
-	local fondo = crear("Frame", { Position = UDim2.fromOffset(12, 32), Size = UDim2.new(1, -24, 0, 22), BackgroundColor3 = PANEL }, barra)
-	esquina(fondo, 11)
+	-- Estado del monstruo: compacto, arriba al centro
+	barra = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 6), Size = UDim2.new(0.34, 0, 0, 58), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15 }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(250, 58), MaxSize = Vector2.new(350, 58) }, barra)
+	esquina(barra, 12)
+	crear("UIStroke", { Thickness = 1.5, Color = ORO, Transparency = 0.35 }, barra)
+	barraNombre = texto(barra, { Position = UDim2.fromOffset(12, 4), Size = UDim2.new(1, -24, 0, 19), TextScaled = true, Text = "Cargando..." })
+	local fondo = crear("Frame", { Position = UDim2.fromOffset(12, 26), Size = UDim2.new(1, -24, 0, 16), BackgroundColor3 = PANEL }, barra)
+	esquina(fondo, 8)
 	barraRelleno = crear("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = TURQUESA }, fondo)
-	esquina(barraRelleno, 11)
-	barraTexto = texto(fondo, { Size = UDim2.fromScale(1, 1), TextSize = 14, Text = "" })
-	filaDieta = crear("Frame", { Position = UDim2.fromOffset(12, 61), Size = UDim2.new(1, -24, 0, 12), BackgroundColor3 = PANEL, ClipsDescendants = true }, barra)
-	pista = texto(raiz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.5, 0, 0, 24), TextScaled = true, TextStrokeTransparency = 0.5, Text = "" })
+	esquina(barraRelleno, 8)
+	barraTexto = texto(fondo, { Size = UDim2.fromScale(1, 1), TextSize = 13, Text = "" })
+	filaDieta = crear("Frame", { Position = UDim2.fromOffset(12, 46), Size = UDim2.new(1, -24, 0, 6), BackgroundColor3 = PANEL, BorderSizePixel = 0, ClipsDescendants = true }, barra)
+	pista = texto(raiz, { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 68), Size = UDim2.new(0.42, 0, 0, 19), TextScaled = true, TextStrokeTransparency = 0.5, Text = "" })
+	crear("UISizeConstraint", { MinSize = Vector2.new(250, 19), MaxSize = Vector2.new(430, 19) }, pista)
 
-	avisos = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 122), Size = UDim2.new(0.4, 0, 0, 160), BackgroundTransparency = 1 }, raiz)
-	crear("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder }, avisos)
+	avisos = crear("Frame", { AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.new(0.5, 0, 0, 92), Size = UDim2.new(0.36, 0, 0, 130), BackgroundTransparency = 1 }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(240, 130), MaxSize = Vector2.new(380, 130) }, avisos)
+	crear("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, avisos)
 
-	-- Acciones principales
-	pescar = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(200, 62), Text = "PESCAR", TextSize = 26 }, alPescar)
-	romper = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -84), Size = UDim2.fromOffset(280, 54), Text = "¡ROMPER EL ACUARIO!", TextSize = 22, BackgroundColor3 = ROJO, Visible = false }, function() enviar("Romper") end)
+	-- Una sola acción principal: la que toca según dónde estés
+	principal = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -12), Size = UDim2.fromOffset(180, 52), Text = "PESCAR", TextSize = 23, Visible = false }, function() alPrincipal(zona) end)
+	romper = boton(raiz, { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -72), Size = UDim2.fromOffset(230, 46), Text = "¡ROMPER EL ACUARIO!", TextSize = 19, BackgroundColor3 = ROJO, Visible = false }, function() enviar("Romper") end)
 	for i, n in ipairs({ "Peces", "Huevos", "Batalla" }) do
-		boton(raiz, { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 10, 0.5, (i - 2) * 58 - 20), Size = UDim2.fromOffset(92, 50), Text = n }, function() alternar(n) end)
+		local b = boton(raiz, { Position = UDim2.new(0, 8, 0, 8 + (i - 1) * 62), Size = UDim2.fromOffset(60, 56), Text = "", BackgroundColor3 = PANEL }, function() alternar(n) end)
+		iconoBoton(b, n)
+		texto(b, { Position = UDim2.new(0, 0, 1, -18), Size = UDim2.new(1, 0, 0, 15), Text = n, TextSize = 13 })
 	end
 	local mov: TextButton
-	mov = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 130), Size = UDim2.fromOffset(120, 34), TextSize = 13, Text = "Movimiento: sí", BackgroundColor3 = PANEL }, function()
+	mov = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 140), Size = UDim2.fromOffset(104, 26), TextSize = 12, Text = "Movimiento: sí", BackgroundColor3 = PANEL }, function()
 		mov.Text = if alReducir() then "Movimiento: no" else "Movimiento: sí"
+	end)
+	ver = boton(raiz, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 172), Size = UDim2.fromOffset(150, 40), TextSize = 16, Text = "Ver la fuga", BackgroundColor3 = ROJO, Visible = false }, function()
+		ver.Visible = false
+		if Interfaz.alVer then Interfaz.alVer() end
 	end)
 
 	-- Panel lateral
-	panel = crear("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 112, 0.5, 20), Size = UDim2.new(0.34, 0, 0.62, 0), BackgroundColor3 = FONDO, BackgroundTransparency = 0.08, Visible = false }, raiz)
-	crear("UISizeConstraint", { MinSize = Vector2.new(300, 200), MaxSize = Vector2.new(420, 480) }, panel)
+	panel = crear("Frame", { AnchorPoint = Vector2.new(0, 0.5), Position = UDim2.new(0, 76, 0.5, 0), Size = UDim2.new(0.34, 0, 0.8, 0), BackgroundColor3 = FONDO, BackgroundTransparency = 0.08, Visible = false }, raiz)
+	crear("UISizeConstraint", { MinSize = Vector2.new(270, 190), MaxSize = Vector2.new(380, 440) }, panel)
 	esquina(panel, 16)
 	tituloPanel = texto(panel, { Position = UDim2.fromOffset(16, 6), Size = UDim2.new(1, -70, 0, 36), TextSize = 24, TextXAlignment = Enum.TextXAlignment.Left, Text = "" })
 	boton(panel, { AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -8, 0, 6), Size = UDim2.fromOffset(40, 36), Text = "X", BackgroundColor3 = ROJO }, function() alternar(abierto) end)
@@ -1705,11 +2659,11 @@ function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> ()
 	crear("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, lista)
 
 	-- Combate
-	combate = crear("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(400, 136), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15, Visible = false }, raiz)
+	combate = crear("Frame", { AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -14), Size = UDim2.fromOffset(340, 122), BackgroundColor3 = FONDO, BackgroundTransparency = 0.15, Visible = false }, raiz)
 	esquina(combate, 16)
-	combateTexto = texto(combate, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 62), TextSize = 16, Text = "" })
+	combateTexto = texto(combate, { Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 0, 54), TextSize = 15, Text = "" })
 	for i, p in ipairs(Config.POSTURAS) do
-		posturas[p] = boton(combate, { Position = UDim2.new((i - 1) / 3, 6, 0, 76), Size = UDim2.new(1 / 3, -12, 0, 50), Text = p }, function()
+		posturas[p] = boton(combate, { Position = UDim2.new((i - 1) / 3, 6, 0, 64), Size = UDim2.new(1 / 3, -12, 0, 48), Text = p }, function()
 			enviar("Postura", p)
 			for q, b in pairs(posturas) do b.BackgroundColor3 = if q == p then VERDE else TURQUESA end
 		end)
@@ -1729,9 +2683,36 @@ function Interfaz.iniciar(enviarAccion: (string, any?) -> (), alPescar: () -> ()
 	saltar = boton(pantalla, { AnchorPoint = Vector2.new(1, 1), Position = UDim2.new(1, -16, 1, -16), Size = UDim2.fromOffset(120, 44), Text = "Saltar", BackgroundColor3 = PANEL, Visible = false }, alSaltar)
 end
 
-function Interfaz.pesca(t: string, color: string)
-	pescar.Text = t
-	pescar.BackgroundColor3 = if color == "alerta" then ROJO elseif color == "espera" then PANEL else TURQUESA
+function refrescarPrincipal()
+	local peleando = ultimo ~= nil and (ultimo.estado == "Batalla" or ultimo.estado == "Rompiendo")
+	local p = enPesca
+	if p then
+		principal.Text = p.texto
+		principal.BackgroundColor3 = if p.color == "alerta" then ROJO else PANEL
+	else
+		principal.Text = if zona == "alimentar" then "ALIMENTAR" else "PESCAR"
+		principal.BackgroundColor3 = if zona == "alimentar" then VERDE else TURQUESA
+	end
+	-- En pantallas pequeñas, el panel abierto tiene prioridad: nada queda medio tapado
+	local tapado = abierto ~= "" and workspace.CurrentCamera.ViewportSize.X < 1000
+	principal.Visible = not peleando and not tapado and (p ~= nil or zona ~= "")
+	romper.Visible = puedeRomper and not tapado
+	pista.Visible = not tapado
+	barra.Position = UDim2.new(if tapado then 0.74 else 0.5, 0, 0, 6) -- la masa sigue a la vista junto al panel
+end
+-- "pescar" en la orilla, "alimentar" junto al acuario con peces, "" en otro sitio
+function Interfaz.zona(z: string)
+	if z ~= zona then
+		zona = z
+		refrescarPrincipal()
+	end
+end
+function Interfaz.pesca(t: string?, color: string?)
+	enPesca = if t then { texto = t, color = color or "" } else nil
+	refrescarPrincipal()
+end
+function Interfaz.ofrecerFuga(si: boolean)
+	ver.Visible = si
 end
 
 function Interfaz.modoCine(si: boolean)
@@ -1759,14 +2740,14 @@ function Interfaz.estado(e: any)
 		end
 	end
 	local puede = e.estado == "Acuario" and e.masa >= Config.MASA_PARA_ROMPER
-	romper.Visible = puede
+	puedeRomper = puede
 	pista.Text = if puede then "¡El acuario le queda pequeño! Libéralo"
-		elseif e.estado == "Acuario" and next(e.inventario) then "Abre Peces junto a tu acuario y aliméntalo"
-		elseif e.estado == "Acuario" then "Ve al muelle y pesca comida para tu monstruo"
+		elseif e.estado == "Acuario" and next(e.inventario) then "Vuelve al acuario y aliméntalo"
+		elseif e.estado == "Acuario" then "Pesca en el muelle para alimentar a tu criatura"
 		elseif e.estado == "Oceano" then "Pelea para ganar coronas y ser el rey del océano" else ""
 	local pelea = e.estado == "Batalla"
 	combate.Visible = pelea
-	pescar.Visible = not pelea
+	refrescarPrincipal()
 	redibujar()
 end
 
@@ -1792,11 +2773,12 @@ return Interfaz
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="20">
+        <Item class="ModuleScript" referent="23">
           <Properties>
             <string name="Name">Monstruos</string>
             <string name="Source"><![CDATA[--!strict
 -- Dibuja y anima todos los monstruos en el cliente a partir de los atributos de su ficha.
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Compartido = ReplicatedStorage:WaitForChild("Compartido")
@@ -1805,27 +2787,48 @@ local Reglas = require(Compartido:WaitForChild("Reglas"))
 local T = require(Compartido:WaitForChild("Trayectorias"))
 
 local Monstruos = {}
-local SEGMENTOS = 16
+local N = 18
 
-type Pieza = { parte: BasePart, seg: number, cf: CFrame, tam: Vector3, papel: string }
+-- Silueta por etapa: Cría, Joven, Adulto, Coloso, Leviatán, Rey Abisal. Se interpola al evolucionar.
+local FORMA = {
+	grosor = { 0.125, 0.102, 0.087, 0.08, 0.077, 0.078 },
+	cabeza = { 1.8, 1.5, 1.28, 1.22, 1.3, 1.38 },
+	ojo = { 1.5, 1.2, 0.9, 0.75, 0.7, 0.7 },
+	hocico = { 0.72, 0.88, 1.1, 1.28, 1.4, 1.45 },
+	cuerno = { 0.4, 0.6, 0.8, 1, 1.25, 1.45 },
+	oreja = { 0.62, 0.78, 0.95, 1.05, 1.2, 1.3 },
+	parpado = { 1, 1, 0.7, 0.55, 0.5, 0.5 }, -- ojos redondos de cría, mirada afilada de adulto
+	cresta = { 0.85, 1, 1.15, 1.35, 1.65, 1.9 },
+	aleta = { 1.25, 1.1, 1, 1.05, 1.25, 1.4 },
+}
+local function forma(que: { number }, s: number): number
+	local i = math.clamp(math.floor(s), 1, 5)
+	return que[i] + (que[i + 1] - que[i]) * math.clamp(s - i, 0, 1)
+end
+
+type Pieza = {
+	parte: BasePart, seg: number, cf: CFrame, tam: Vector3, papel: string,
+	desde: number, hasta: number, visible: boolean,
+}
 type Visual = {
-	ficha: Instance, modelo: Model, piezas: { Pieza }, cadena: { Vector3 }?,
-	largo: number, largoAplicado: number, aspecto: string, texto: TextLabel, vida: Frame, fondoVida: Frame,
-	mandibula: number, particulas: ParticleEmitter,
+	ficha: Instance, modelo: Model, piezas: { Pieza }, cadena: { Vector3 }, derechas: { Vector3 },
+	largo: number, radio: number, etapa: number, radioAplicado: number, etapaAplicada: number,
+	texto: TextLabel, vida: Frame, fondoVida: Frame, gui: BillboardGui, particulas: ParticleEmitter,
+	bocado: number, atento: number, hambre: number, comida: Vector3?, comidaHasta: number, saltos: number, etapaVista: number,
 }
 local visuales: { [Instance]: Visual } = {}
+Monstruos.alEvolucionar = nil :: ((string, Vector3) -> ())?
 
--- Grosor relativo del cuerpo en cada segmento
 local function perfil(i: number): number
-	local u = (i - 1) / (SEGMENTOS - 1)
-	return 0.72 + 0.5 * math.sin(math.min(u * 1.6, 1) * math.pi) * (1 - u) - 0.55 * u ^ 1.5
+	local u = (i - 1) / (N - 1)
+	return 0.78 + 0.42 * math.sin(math.min(u * 1.7, 1) * math.pi) * (1 - u) - 0.6 * u ^ 1.6
 end
 
 local function construir(ficha: Instance): Visual
 	local modelo = Instance.new("Model")
 	modelo.Name = ficha.Name
 	local piezas: { Pieza } = {}
-	local function pieza(clase: string, seg: number, cf: CFrame, tam: Vector3, papel: string): BasePart
+	local function pieza(clase: string, seg: number, cf: CFrame, tam: Vector3, papel: string, desde: number?, hasta: number?): BasePart
 		local p = Instance.new(if clase == "cuna" then "WedgePart" else "Part") :: BasePart
 		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
 		p.CastShadow = papel == "lomo"
@@ -1835,53 +2838,80 @@ local function construir(ficha: Instance): Visual
 			m.MeshType = Enum.MeshType.Sphere
 			m.Parent = p
 		end
-		p.Parent = modelo
-		table.insert(piezas, { parte = p, seg = seg, cf = cf, tam = tam, papel = papel })
+		table.insert(piezas, { parte = p, seg = seg, cf = cf, tam = tam, papel = papel, desde = desde or 1, hasta = hasta or 9, visible = false })
 		return p
 	end
-	-- Medidas en "radios" del cuerpo; -Z es hacia adelante. El segmento 1 es la cabeza.
-	for i = 2, SEGMENTOS do
+	local function giro(x: number, y: number, z: number): CFrame
+		return CFrame.Angles(math.rad(x), math.rad(y), math.rad(z))
+	end
+	-- Medidas en radios del cuerpo; -Z es hacia adelante. El segmento 1 es la cabeza.
+	for i = 2, N do
 		local g = perfil(i)
-		pieza("esfera", i, CFrame.new(), Vector3.new(2 * g, 2 * g, 2.6), "lomo")
-		pieza("esfera", i, CFrame.new(0, -0.22 * g, 0), Vector3.new(1.7 * g, 1.75 * g, 2.4), "vientre")
-		if i % 2 == 0 and i < SEGMENTOS then
-			pieza("cuna", i, CFrame.new(0, g * 1.25, 0.1), Vector3.new(0.14, 0.9 * g, 1.1), "aleta")
+		pieza("esfera", i, CFrame.new(), Vector3.new(2 * g, 2 * g, 2.5), "lomo")
+		pieza("esfera", i, CFrame.new(0, -0.2 * g, 0), Vector3.new(1.62 * g, 1.8 * g, 2.3), "vientre")
+		if i <= N - 2 then
+			local h = 0.55 + 0.75 * math.sin((i - 1) / (N - 2) * math.pi)
+			pieza("cuna", i, CFrame.new(0, g + h * 0.36, 0.25), Vector3.new(0.16, h, 1.25), "cresta")
+		end
+		for _, x in ipairs({ -1, 1 }) do
+			if i <= 14 then -- placas de armadura: primero alternas, luego completas
+				pieza("caja", i, CFrame.new(x * 0.56 * g, 0.8 * g, 0) * giro(-8, 0, -x * 40), Vector3.new(0.95 * g, 0.24, 1.15), "placa", if i % 2 == 0 then 3 else 4)
+			end
+			if i >= 3 and i <= 13 and i % 2 == 1 then
+				local d = if i % 4 == 1 then 3 else 4
+				pieza("caja", i, CFrame.new(x * 0.98 * g, 0.28 * g, 0.2) * giro(38, 0, 0), Vector3.new(0.16, 0.2, 1), "runa", d)
+				pieza("caja", i, CFrame.new(x * 1.0 * g, -0.12 * g, -0.15) * giro(-38, 0, 0), Vector3.new(0.16, 0.2, 1), "runa", d + 1)
+			end
 		end
 	end
-	pieza("esfera", 1, CFrame.new(0, 0.15, -0.3), Vector3.new(2.1, 1.7, 3.1), "lomo")
-	pieza("esfera", 1, CFrame.new(0, 0.05, -1.4), Vector3.new(1.45, 0.95, 1.9), "lomo")
-	pieza("esfera", 1, CFrame.new(0, -0.5, -1.0), Vector3.new(1.35, 0.5, 2.4), "mandibula")
+	-- Cabeza
+	pieza("esfera", 1, CFrame.new(0, 0.22, 0.1), Vector3.new(2.05, 1.85, 2.3), "lomo")
+	pieza("esfera", 1, CFrame.new(0, 0.02, -1.1), Vector3.new(1.4, 1, 1.9), "hocico")
+	pieza("caja", 1, CFrame.new(0, 0.42, -1.25) * giro(-9, 0, 0), Vector3.new(0.72, 0.3, 1.5), "hocicoPlaca", 3)
+	pieza("esfera", 1, CFrame.new(0, -0.3, -1), Vector3.new(1.08, 0.4, 1.6), "boca")
+	pieza("esfera", 1, CFrame.new(), Vector3.new(1.25, 0.46, 1.9), "mandibula")
 	for _, x in ipairs({ -1, 1 }) do
-		pieza("esfera", 1, CFrame.new(x * 0.78, 0.5, -0.85), Vector3.new(0.42, 0.42, 0.5), "ojo")
-		pieza("esfera", 1, CFrame.new(x * 0.9, 0.52, -1.0), Vector3.new(0.2, 0.3, 0.24), "pupila")
-		pieza("cuna", 1, CFrame.new(x * 0.6, 1.25, 0.5) * CFrame.Angles(math.rad(-35), 0, 0), Vector3.new(0.28, 1.3, 0.5), "cuerno")
-		for k = 0, 2 do
-			pieza("cuna", 1, CFrame.new(x * (0.52 - k * 0.1), -0.3, -1.4 - k * 0.35) * CFrame.Angles(math.pi, 0, 0), Vector3.new(0.14, 0.34, 0.16), "diente")
+		pieza("esfera", 1, CFrame.new(x * 0.78, 0.42, -0.62), Vector3.new(0.5, 0.62, 0.56), "ojo")
+		pieza("esfera", 1, CFrame.new(x * 0.98, 0.6, -0.86), Vector3.new(0.17, 0.22, 0.17), "brillo", 1, 2)
+		pieza("esfera", 1, CFrame.new(x * 0.36, 0.3, -1.95), Vector3.new(0.14, 0.14, 0.14), "nariz")
+		pieza("caja", 1, CFrame.new(x * 0.74, 0.82, -0.62) * giro(14, x * 14, -x * 16), Vector3.new(0.62, 0.22, 1.05), "placa", 3)
+		pieza("cuna", 1, CFrame.new(x * 1.2, 0.35, 0.75) * giro(0, x * 38, -x * 62), Vector3.new(0.13, 1.15, 1.25), "oreja")
+		pieza("cuna", 1, CFrame.new(x * 1.15, -0.25, 0.85) * giro(0, x * 34, -x * 105), Vector3.new(0.12, 0.8, 1.2), "oreja", 3)
+		-- Cuernos en dos tramos, barridos hacia atrás
+		for k, c in ipairs({ { 0.52, 1.05, 0.35, 1, 2 }, { 0.85, 0.72, 0.62, 0.75, 4 }, { 0.24, 1.2, 0.85, 1.15, 6 } }) do
+			local base = CFrame.new(x * c[1], c[2], c[3]) * giro(52, 0, -x * 12 * k)
+			pieza("caja", 1, base * CFrame.new(0, 0.35 * c[4], 0), Vector3.new(0.3, 0.9, 0.3) * c[4], "cuerno", c[5])
+			pieza("cuna", 1, base * CFrame.new(0, 1.15 * c[4], 0.02), Vector3.new(0.22, 0.95, 0.24) * c[4], "cuerno", c[5])
 		end
-		pieza("cuna", 5, CFrame.new(x * 1.7, -0.4, 0.3) * CFrame.Angles(0, 0, x * math.rad(-105)), Vector3.new(0.14, 1.9, 1.5), "aletaLateral")
-		pieza("cuna", SEGMENTOS, CFrame.new(x * 0.7, 0, 1.2) * CFrame.Angles(0, 0, x * math.rad(-75)), Vector3.new(0.14, 1.7, 1.7), "aletaLateral")
+		for k = 0, 3 do
+			pieza("cuna", 1, CFrame.new(x * (0.56 - k * 0.09), -0.36, -0.75 - k * 0.32) * giro(180, 0, 0), Vector3.new(0.13, 0.36 - k * 0.03, 0.17), "diente", 2)
+		end
+		pieza("cuna", 4, CFrame.new(x * 1.45, -0.45, 0.35) * giro(0, x * 20, -x * 112), Vector3.new(0.14, 1.6, 1.5), "aletaLateral")
+		pieza("cuna", 11, CFrame.new(x * 1.15, -0.3, 0.35) * giro(0, x * 20, -x * 108), Vector3.new(0.13, 1.2, 1.2), "aletaLateral", 3)
+		pieza("cuna", N, CFrame.new(x * 0.62, 0, 1.3) * giro(0, 0, -x * 78), Vector3.new(0.13, 1.5, 2), "aletaLateral")
 	end
+	pieza("cuna", N, CFrame.new(0, 0.5, 1.2), Vector3.new(0.13, 1.1, 1.7), "cresta")
 	for k = 0, 4 do
 		local a = k / 5 * 2 * math.pi
-		pieza("caja", 1, CFrame.new(math.cos(a) * 0.6, 1.25, 0.05 + math.sin(a) * 0.6), Vector3.new(0.3, 0.75, 0.3), "corona")
+		pieza("caja", 1, CFrame.new(math.cos(a) * 0.6, 1.35, 0.05 + math.sin(a) * 0.6), Vector3.new(0.3, 0.75, 0.3), "corona")
 	end
 
 	local particulas = Instance.new("ParticleEmitter")
 	particulas.Rate, particulas.Lifetime = 0, NumberRange.new(0.8, 1.6)
-	particulas.Speed, particulas.LightEmission = NumberRange.new(1, 4), 0.8
+	particulas.Speed, particulas.LightEmission = NumberRange.new(1, 4), 0.6
 	particulas.SpreadAngle = Vector2.new(180, 180)
-	particulas.Parent = piezas[7].parte
+	particulas.Parent = piezas[9].parte
 
 	local gui = Instance.new("BillboardGui")
-	gui.Size, gui.AlwaysOnTop, gui.MaxDistance = UDim2.fromOffset(190, 54), true, 420
+	gui.Size, gui.AlwaysOnTop, gui.MaxDistance = UDim2.fromOffset(170, 48), true, 260
 	gui.Adornee = piezas[1].parte
 	local texto = Instance.new("TextLabel")
-	texto.Size, texto.BackgroundTransparency = UDim2.new(1, 0, 0, 38), 1
-	texto.Font, texto.TextSize = Enum.Font.FredokaOne, 16
-	texto.TextColor3, texto.TextStrokeTransparency = Color3.new(1, 1, 1), 0.4
+	texto.Size, texto.BackgroundTransparency = UDim2.new(1, 0, 0, 34), 1
+	texto.Font, texto.TextSize = Enum.Font.FredokaOne, 14
+	texto.TextColor3, texto.TextStrokeTransparency = Color3.new(1, 1, 1), 0.5
 	texto.Parent = gui
 	local fondo = Instance.new("Frame")
-	fondo.Position, fondo.Size = UDim2.new(0.1, 0, 0, 42), UDim2.new(0.8, 0, 0, 9)
+	fondo.Position, fondo.Size = UDim2.new(0.1, 0, 0, 37), UDim2.new(0.8, 0, 0, 8)
 	fondo.BackgroundColor3, fondo.BorderSizePixel, fondo.Visible = Color3.fromRGB(30, 30, 40), 0, false
 	fondo.Parent = gui
 	local vida = Instance.new("Frame")
@@ -1890,139 +2920,301 @@ local function construir(ficha: Instance): Visual
 	gui.Parent = modelo
 	modelo.Parent = workspace.CurrentCamera
 
+	local etapa = Reglas.etapa((ficha:GetAttribute("Masa") :: any) or 0)
 	return {
-		ficha = ficha, modelo = modelo, piezas = piezas, cadena = nil, largo = 6, largoAplicado = 0,
-		aspecto = "", texto = texto, vida = vida, fondoVida = fondo, mandibula = 0, particulas = particulas,
+		ficha = ficha, modelo = modelo, piezas = piezas, cadena = {}, derechas = {},
+		largo = Reglas.longitud((ficha:GetAttribute("Masa") :: any) or 0), radio = 1, etapa = etapa, radioAplicado = 0, etapaAplicada = 0,
+		texto = texto, vida = vida, fondoVida = fondo, gui = gui, particulas = particulas,
+		bocado = 0, atento = 0, hambre = 0, comida = nil, comidaHasta = 0, saltos = 0, etapaVista = etapa,
 	}
 end
 
+local NEGRO, BLANCO = Color3.fromRGB(18, 18, 30), Color3.new(1, 1, 1)
 local function pintar(v: Visual)
 	local f = v.ficha
 	local esp = Config.ESPECIES[(f:GetAttribute("Especie") :: any) or "Serpiente"] or Config.ESPECIES.Serpiente
 	local mut = (f:GetAttribute("Mutacion") :: any) or ""
 	local elem = Config.ELEMENTOS[mut]
 	local acento: Color3? = if elem then elem.color elseif mut == "Quimera" then Config.COLOR_QUIMERA else nil
+	local adulto = math.clamp((v.etapa - 1) / 3, 0, 1)
+	local lomo = esp.cria:Lerp(esp.lomo, adulto)
+	if acento then lomo = lomo:Lerp(acento, 0.32) end
+	local fiero = v.etapa >= 3
 	for _, p in ipairs(v.piezas) do
 		local b, papel = p.parte, p.papel
-		b.Material = Enum.Material.SmoothPlastic
-		if papel == "lomo" then
-			b.Color = if acento then esp.lomo:Lerp(acento, 0.4) else esp.lomo
-			if mut == "Quimera" then b.Color = esp.lomo:Lerp(Color3.fromHSV(p.seg / SEGMENTOS, 0.7, 1), 0.55) end
+		local neon = false
+		if papel == "lomo" or papel == "hocico" then
+			b.Color = if mut == "Quimera" then lomo:Lerp(Color3.fromHSV(p.seg / N, 0.6, 1), 0.45) else lomo
 		elseif papel == "vientre" or papel == "mandibula" then
-			b.Color = if acento then esp.vientre:Lerp(acento, 0.35) else esp.vientre
-		elseif papel == "aleta" or papel == "aletaLateral" then
-			b.Color = acento or esp.lomo:Lerp(esp.vientre, 0.5)
-			if acento then b.Material = Enum.Material.Neon end
-		elseif papel == "cuerno" or papel == "diente" then
-			b.Color = Color3.fromRGB(245, 235, 210)
+			b.Color = esp.vientre:Lerp(lomo, if papel == "mandibula" then 0.25 else 0)
+		elseif papel == "placa" or papel == "hocicoPlaca" then
+			b.Color = if acento then esp.placa:Lerp(acento, 0.2) else esp.placa
+		elseif papel == "cresta" or papel == "aletaLateral" then
+			b.Color = if acento then esp.aleta:Lerp(acento, 0.55) else esp.aleta
+		elseif papel == "oreja" then
+			b.Color = if fiero then acento or esp.runa else esp.aleta
+		elseif papel == "runa" then
+			b.Color, neon = acento or esp.runa, true
 		elseif papel == "ojo" then
-			b.Color, b.Material = acento or Color3.fromRGB(255, 220, 90), Enum.Material.Neon
-		elseif papel == "pupila" then
-			b.Color = Color3.fromRGB(15, 15, 20)
+			b.Color, neon = if fiero then acento or esp.runa else NEGRO, fiero
+		elseif papel == "brillo" then
+			b.Color, neon = BLANCO, true
+		elseif papel == "nariz" then
+			b.Color = lomo:Lerp(NEGRO, 0.6)
+		elseif papel == "boca" then
+			b.Color = Color3.fromRGB(226, 82, 112)
+		elseif papel == "cuerno" or papel == "diente" then
+			b.Color = Color3.fromRGB(248, 238, 214)
 		elseif papel == "corona" then
-			b.Color, b.Material = Color3.fromRGB(255, 205, 50), Enum.Material.Metal
-			b.Transparency = if f:GetAttribute("Rey") then 0 else 1
+			b.Color = Color3.fromRGB(255, 205, 50)
 		end
+		b.Material = if neon then Enum.Material.Neon else Enum.Material.SmoothPlastic
 	end
-	v.particulas.Rate = if acento then 14 else 0
-	v.particulas.Color = ColorSequence.new(acento or Color3.new(1, 1, 1))
-	v.largoAplicado = 0 -- fuerza recalcular tamaños (cuernos y aletas cambian por especie)
+	v.particulas.Rate = if acento then 8 else 0
+	v.particulas.Color = ColorSequence.new(acento or esp.runa)
+	v.radioAplicado = 0 -- fuerza recalcular tamaños
 end
 
-local function objetivo(f: Instance, t: number): Vector3
-	local function n(k: string): number
-		return (f:GetAttribute(k) :: any) or 1
-	end
+local function numero(f: Instance, k: string): number
+	return (f:GetAttribute(k) :: any) or 1
+end
+
+local function objetivo(f: Instance, t: number, largo: number): Vector3
 	local estado = f:GetAttribute("Estado")
-	if estado == "Rompiendo" then return T.escape(n("Parcela"), n("Semilla"), n("T0"), t) end
-	if estado == "Batalla" then return T.batalla(n("Puesto"), n("Lado"), n("Semilla"), n("T0"), t) end
-	if estado == "Oceano" then return T.oceano(n("Semilla"), t) end
-	return T.acuario(n("Parcela"), t)
+	if estado == "Rompiendo" then return T.escape(numero(f, "Parcela"), numero(f, "Semilla"), numero(f, "T0"), t, largo) end
+	if estado == "Batalla" then return T.batalla(numero(f, "Puesto"), numero(f, "Lado"), numero(f, "Semilla"), numero(f, "T0"), t) end
+	if estado == "Oceano" then return T.oceano(numero(f, "Semilla"), t) end
+	return T.acuario(numero(f, "Parcela"), t, largo)
 end
 
-function Monstruos.cabeza(nombre: string): Vector3?
+local function buscar(nombre: string): Visual?
 	for f, v in pairs(visuales) do
-		if f.Name == nombre and v.cadena then return v.cadena[1] end
+		if f.Name == nombre then return v end
 	end
 	return nil
 end
-
+function Monstruos.cabeza(nombre: string): Vector3?
+	local v = buscar(nombre)
+	return v and v.cadena[1]
+end
 function Monstruos.largo(nombre: string): number
-	for f, v in pairs(visuales) do
-		if f.Name == nombre then return v.largo end
+	local v = buscar(nombre)
+	return if v then v.largo else 10
+end
+-- La criatura persigue este punto (comida) durante un momento
+function Monstruos.seguirComida(nombre: string, pos: Vector3)
+	local v = buscar(nombre)
+	if v then v.comida, v.comidaHasta = pos, os.clock() + 0.7 end
+end
+function Monstruos.morder(nombre: string)
+	local v = buscar(nombre)
+	if v then v.bocado, v.saltos = 1, 1 end
+end
+-- Recorre los puntos del cuerpo que están cruzando la superficie (para la espuma)
+function Monstruos.enSuperficie(f: (Vector3, number) -> ())
+	for ficha, v in pairs(visuales) do
+		if ficha:GetAttribute("Estado") ~= "Acuario" then
+			for i = 1, #v.cadena, 2 do
+				if math.abs(v.cadena[i].Y - Config.NIVEL_AGUA) < v.radio * 1.1 then f(v.cadena[i], v.radio) end
+			end
+		end
 	end
-	return 10
+end
+function Monstruos.hayLiberados(): boolean
+	for f in pairs(visuales) do
+		local e = f:GetAttribute("Estado")
+		if e == "Oceano" or e == "Batalla" then return true end
+	end
+	return false
 end
 
-function Monstruos.morder(nombre: string)
-	for f, v in pairs(visuales) do
-		if f.Name == nombre then v.mandibula = 1 end
+-- Empuja hacia dentro una pieza (aleta, cuerno, cresta) cuya punta asomaría por el cristal
+local function encajar(centro: CFrame, inversa: CFrame, cf: CFrame, tam: Vector3): CFrame
+	local h = T.TAMANO_ACUARIO / 2 - Vector3.new(0.4, 0.4, 0.4)
+	local l = inversa * cf
+	local p, m = l.Position, tam.Magnitude / 2
+	if math.abs(p.X) + m <= h.X and math.abs(p.Y) + m <= h.Y and math.abs(p.Z) + m <= h.Z then return cf end
+	local a, b, c = l.RightVector * tam.X / 2, l.UpVector * tam.Y / 2, l.LookVector * tam.Z / 2
+	local function lim(v: number, mitad: number, e: number): number
+		local r = math.max(mitad - e, 0)
+		return math.clamp(v, -r, r)
 	end
+	local q = Vector3.new(
+		lim(p.X, h.X, math.abs(a.X) + math.abs(b.X) + math.abs(c.X)),
+		lim(p.Y, h.Y, math.abs(a.Y) + math.abs(b.Y) + math.abs(c.Y)),
+		lim(p.Z, h.Z, math.abs(a.Z) + math.abs(b.Z) + math.abs(c.Z))
+	)
+	return centro * (l.Rotation + q)
 end
 
 local partes: { BasePart } = {}
 local marcos: { CFrame } = {}
+local Y = Vector3.yAxis
 
 local function actualizar(v: Visual, t: number, dt: number)
 	local f = v.ficha
 	local masa: number = (f:GetAttribute("Masa") :: any) or 0
 	local estado = f:GetAttribute("Estado")
-	local meta = Reglas.longitud(masa)
-	if estado ~= "Oceano" and estado ~= "Batalla" then meta = math.min(meta, 62) end
-	-- Crece a la vista, con un pequeño rebote de tamaño al tragar
-	v.largo += (meta - v.largo) * (1 - math.exp(-dt * 2.2))
-	v.mandibula = math.max(0, v.mandibula - dt * 1.8)
-	local L = v.largo
-	local radio = L * 0.075 * (1 + 0.12 * math.sin(v.mandibula * math.pi))
-	local paso = L / SEGMENTOS
+	local E = Config.ESCAPE
+	local encerrado = estado ~= "Oceano" and estado ~= "Batalla"
+	local tras = estado == "Rompiendo" and t - numero(f, "T0") >= E.rotura
+	local cristal = encerrado and not tras
 
-	local cabeza = objetivo(f, t)
-	local c: { Vector3 } = v.cadena or {}
+	-- Tamaño y evolución: todo cambia de forma gradual, a la vista
+	local meta = Reglas.longitud(masa)
+	if cristal then meta = math.min(meta, Config.LARGO_MAX_ACUARIO) end
+	v.largo += (meta - v.largo) * (1 - math.exp(-dt * 2.2))
+	local etapa = Reglas.etapa(masa)
+	if etapa < math.floor(v.etapa + 0.001) then
+		v.etapa, v.etapaVista = etapa, etapa -- incubó otra criatura
+	else
+		v.etapa += math.clamp(etapa - v.etapa, 0, dt * 0.8)
+	end
+	if etapa > v.etapaVista then
+		v.etapaVista = etapa
+		v.particulas:Emit(45)
+		local aviso = Monstruos.alEvolucionar
+		if aviso and v.cadena[1] then aviso(f.Name, v.cadena[1]) end
+	end
+	local s = v.etapa
+	v.bocado = math.max(0, v.bocado - dt * 2)
+	v.saltos = math.max(0, v.saltos - dt * 0.9)
+	local L = v.largo
+	local radio = L * forma(FORMA.grosor, s) * (1 + 0.1 * math.sin(v.bocado * math.pi))
+	v.radio = radio
+	local kCabeza = forma(FORMA.cabeza, s)
+	local paso = L / N
+	local parcela = numero(f, "Parcela")
+	local margen = radio * kCabeza * 1.35
+
+	-- Cabeza: trayectoria común, desviada por la comida o por el dueño
+	local cabeza = objetivo(f, t, L)
+	local mirar: Vector3? = nil
+	if encerrado then
+		local j = f:GetAttribute("UserId") and Players:GetPlayerByUserId(numero(f, "UserId"))
+		local c = j and j.Character
+		local dueno = c and c:GetPivot().Position
+		local cerca = dueno and estado == "Acuario" and (dueno - T.centroAcuario(parcela).Position).Magnitude < 68
+		v.atento += ((if cerca then 1 else 0) - v.atento) * (1 - math.exp(-dt * 1.3))
+		if dueno and v.atento > 0.02 then
+			mirar = dueno
+			local punto = T.dentroAcuario(parcela, dueno + Vector3.new(0, 4 + math.sin(t * 1.7) * 1.2, 0), margen + 1)
+			-- Sigue meciéndose: nunca se queda clavada contra el cristal
+			cabeza = cabeza:Lerp(punto, v.atento * 0.72 * math.clamp(1.6 - s * 0.25, 0.3, 1))
+		end
+		local comida = v.comida
+		local comiendo = comida ~= nil and os.clock() < v.comidaHasta
+		v.hambre += ((if comiendo then 1 else 0) - v.hambre) * (1 - math.exp(-dt * 7))
+		if comida and v.hambre > 0.02 then
+			cabeza = cabeza:Lerp(T.dentroAcuario(parcela, comida, margen), v.hambre * 0.9)
+			mirar = nil
+		end
+		if v.saltos > 0 then cabeza += Vector3.new(0, math.abs(math.sin(v.saltos * math.pi * 3)) * radio * 0.8, 0) end
+		if cristal then cabeza = T.dentroAcuario(parcela, cabeza, margen) end
+	end
+
+	local c = v.cadena
 	if #c == 0 or (c[1] - cabeza).Magnitude > 60 then
-		local atras = cabeza - objetivo(f, t + 0.1)
+		local atras = cabeza - objetivo(f, t + 0.1, L)
 		atras = if atras.Magnitude > 0.001 then atras.Unit else Vector3.zAxis
-		for i = 1, SEGMENTOS do c[i] = cabeza + atras * paso * (i - 1) end
-		v.cadena = c
+		for i = 1, N do c[i] = cabeza + atras * paso * (i - 1) end
 	end
 	c[1] = cabeza
-	for i = 2, SEGMENTOS do
+	for i = 2, N do
 		local d = c[i] - c[i - 1]
 		c[i] = c[i - 1] + (if d.Magnitude > 0.001 then d.Unit else Vector3.zAxis) * paso
+		if cristal then c[i] = T.dentroAcuario(parcela, c[i], radio * 1.9) end
 	end
 
+	-- Onda de nado que viaja de la cabeza a la cola
+	local onda = radio * (if s < 2 then 0.75 else 0.95)
+	local ritmo = if estado == "Rompiendo" then 8 else 5.5 - math.min(L / 40, 2.5)
+	local pos: { Vector3 } = {}
+	for i = 1, N do
+		local d = c[math.max(i - 1, 1)] - c[math.min(i + 1, N)]
+		local r = d:Cross(Y)
+		if r.Magnitude > 0.25 * d.Magnitude and d.Magnitude > 0.001 then v.derechas[i] = r.Unit end
+		local der = v.derechas[i] or Vector3.xAxis
+		v.derechas[i] = der
+		pos[i] = c[i] + der * math.sin(t * ritmo - i * 0.55) * onda * (0.08 + 0.92 * (i / N) ^ 1.2)
+		if cristal then pos[i] = T.dentroAcuario(parcela, pos[i], radio * 1.7) end
+	end
 	local segs: { CFrame } = {}
-	for i = 1, SEGMENTOS do
-		local a, b = c[math.max(i - 1, 1)], c[math.min(i + 1, SEGMENTOS)]
-		local dir = a - b
-		local arriba = if math.abs(dir.Unit.Y) > 0.98 then Vector3.xAxis else Vector3.yAxis
-		segs[i] = CFrame.lookAt(c[i], c[i] + dir, arriba)
+	for i = 1, N do
+		local d = pos[math.max(i - 1, 1)] - pos[math.min(i + 1, N)]
+		d = if d.Magnitude > 0.001 then d.Unit else Vector3.zAxis
+		segs[i] = CFrame.lookAt(pos[i], pos[i] + d, v.derechas[i]:Cross(d))
+	end
+	if mirar then -- gira la cabeza hacia su dueño
+		local giro = CFrame.lookAt(pos[1], mirar + Vector3.new(0, 1.5, 0))
+		segs[1] = segs[1]:Lerp(giro, v.atento * 0.85)
 	end
 
-	local reescalar = math.abs(radio - v.largoAplicado) > 0.004 * radio
-	if reescalar then v.largoAplicado = radio end
+	local repintar = math.abs(s - v.etapaAplicada) > 0.02
+	if repintar then
+		v.etapaAplicada = s
+		pintar(v)
+	end
+	local reescalar = repintar or math.abs(radio - v.radioAplicado) > 0.006 * radio
+	if reescalar then v.radioAplicado = radio end
 	local esp = Config.ESPECIES[(f:GetAttribute("Especie") :: any) or "Serpiente"] or Config.ESPECIES.Serpiente
-	local boca = math.sin(v.mandibula * math.pi)
-	if estado == "Rompiendo" or estado == "Batalla" then boca = math.max(boca, 0.6 + 0.4 * math.sin(t * 5)) end
+	local boca = math.sin(v.bocado * math.pi)
+	if v.hambre > 0.3 then boca = math.max(boca, v.hambre * 0.8) end
+	if estado == "Batalla" then boca = math.max(boca, 0.6 + 0.4 * math.sin(t * 5)) end
+	if estado == "Rompiendo" then
+		local e = t - numero(f, "T0")
+		boca = math.max(boca, if e > E.rugido - 0.6 and e < E.rugido + 1.6 then 1 elseif e > E.rotura and e < E.impacto then 0.8 else 0.35)
+	end
+	local kHocico, kOjo = forma(FORMA.hocico, s), forma(FORMA.ojo, s)
+	local kOreja, kParpado = forma(FORMA.oreja, s) * esp.aletas, forma(FORMA.parpado, s)
+	local kCuerno = forma(FORMA.cuerno, s) * esp.cuernos
+	local kCresta, kAleta = forma(FORMA.cresta, s) * esp.aletas, forma(FORMA.aleta, s) * esp.aletas
+	local rey = f:GetAttribute("Rey") == true
+	local centro = T.centroAcuario(parcela)
+	local inversa = centro:Inverse()
 	for _, p in ipairs(v.piezas) do
-		local cf = p.cf
-		if reescalar then
-			local k = if p.papel == "cuerno" then esp.cuernos elseif p.papel == "aleta" or p.papel == "aletaLateral" then esp.aletas else 1
-			local tam = p.tam * radio
-			if k ~= 1 then tam = Vector3.new(tam.X, tam.Y * k, tam.Z) end
-			p.parte.Size = tam
+		local papel = p.papel
+		local nace = math.clamp(s - p.desde + 1, 0, 1) * math.clamp(p.hasta + 1 - s, 0, 1)
+		if papel == "corona" then nace = if rey then 1 else 0 end
+		local ver = nace > 0.03
+		if ver ~= p.visible then
+			p.visible = ver
+			p.parte.Parent = if ver then v.modelo else nil
 		end
-		if p.papel == "mandibula" then
-			cf = CFrame.new(0, -0.3, 0.1) * CFrame.Angles(-boca * 0.5, 0, 0) * CFrame.new(0, -0.2, -1.1)
-		elseif p.papel == "aletaLateral" then
-			cf = cf * CFrame.Angles(0, 0, math.sin(t * 3) * 0.25)
+		if ver then
+			local u = if p.seg == 1 then radio * kCabeza else radio
+			local cf = p.cf
+			local k = Vector3.new(1, 1, 1)
+			if papel == "cresta" then k = Vector3.new(1, kCresta, 1)
+			elseif papel == "aletaLateral" then k = Vector3.new(1, kAleta, kAleta)
+			elseif papel == "oreja" then k = Vector3.new(1, kOreja, kOreja)
+			elseif papel == "cuerno" then k = Vector3.new(1, kCuerno, 1)
+			elseif papel == "ojo" then k = Vector3.new(kOjo, kOjo * kParpado, kOjo * (2 - kParpado))
+			elseif papel == "brillo" then k = Vector3.one * kOjo
+			elseif papel == "hocico" or papel == "boca" or papel == "mandibula" or papel == "hocicoPlaca" then k = Vector3.new(1, 1, kHocico) end
+			if reescalar or nace < 1 then
+				p.parte.Size = Vector3.new(math.max(p.tam.X * k.X * u * nace, 0.05), math.max(p.tam.Y * k.Y * u * nace, 0.05), math.max(p.tam.Z * k.Z * u * nace, 0.05))
+			end
+			if papel == "mandibula" then
+				cf = CFrame.new(0, -0.3, 0.1) * CFrame.Angles(-boca * 0.36, 0, 0) * CFrame.new(0, -0.14, -0.95 * kHocico)
+			elseif papel == "boca" then -- acompaña a la mandíbula para que no se vea un hueco
+				cf = CFrame.new(0, -0.3, 0.1) * CFrame.Angles(-boca * 0.17, 0, 0) * CFrame.new(0, -0.02, -0.95 * kHocico)
+			elseif papel == "hocico" or papel == "diente" or papel == "nariz" or papel == "hocicoPlaca" then
+				cf = cf.Rotation + Vector3.new(cf.Position.X, cf.Position.Y, cf.Position.Z * kHocico)
+			elseif papel == "aletaLateral" then
+				cf = cf * CFrame.Angles(0, 0, math.sin(t * 3.2 + p.seg) * 0.22)
+			elseif papel == "cresta" then
+				cf = cf + Vector3.new(0, p.tam.Y * (kCresta - 1) * 0.42, 0)
+			end
+			table.insert(partes, p.parte)
+			local marco = segs[p.seg] * (cf.Rotation + cf.Position * u)
+			table.insert(marcos, if cristal then encajar(centro, inversa, marco, p.parte.Size) else marco)
 		end
-		table.insert(partes, p.parte)
-		table.insert(marcos, segs[p.seg] * (cf.Rotation + cf.Position * radio))
 	end
 
-	local gui = v.texto.Parent :: BillboardGui
-	gui.StudsOffsetWorldSpace = Vector3.new(0, radio * 2.5 + 2, 0)
-	v.texto.Text = `{f:GetAttribute("Dueno")}\n{Config.ETAPAS[Reglas.etapa(masa)].nombre} · {math.floor(masa)}`
+	v.gui.StudsOffsetWorldSpace = Vector3.new(0, radio * kCabeza * 1.5 + 2, 0)
+	v.gui.Enabled = estado ~= "Rompiendo"
+	v.texto.Text = `{f:GetAttribute("Dueno")}\n{Config.ETAPAS[etapa].nombre} · {math.floor(masa)}`
 	v.fondoVida.Visible = estado == "Batalla"
 	v.vida.Size = UDim2.fromScale(((f:GetAttribute("Vida") :: any) or 100) / 100, 1)
 end
@@ -2030,6 +3222,7 @@ end
 function Monstruos.iniciar()
 	local carpeta = workspace:WaitForChild("Monstruos")
 	local function agregar(f: Instance)
+		if visuales[f] then return end
 		local v = construir(f)
 		visuales[f] = v
 		pintar(v)
@@ -2042,15 +3235,33 @@ function Monstruos.iniciar()
 		local v = visuales[f]
 		if v then
 			visuales[f] = nil
+			for _, p in ipairs(v.piezas) do p.parte:Destroy() end -- también las que aún no se mostraban
 			v.modelo:Destroy()
 		end
 	end)
 	for _, f in ipairs(carpeta:GetChildren()) do agregar(f) end
+	local cuadro, orden = 0, 0
 	RunService:BindToRenderStep("LeviathanMonstruos", Enum.RenderPriority.Camera.Value - 1, function(dt)
 		table.clear(partes)
 		table.clear(marcos)
+		cuadro += 1
+		orden = 0
 		local t = workspace:GetServerTimeNow()
-		for _, v in pairs(visuales) do actualizar(v, t, dt) end
+		local cam = workspace.CurrentCamera.CFrame
+		for _, v in pairs(visuales) do
+			orden += 1
+			-- Los que quedan detrás de la cámara o muy lejos se actualizan 1 de cada 4 fotogramas
+			local lejos = false
+			if v.cadena[1] then
+				local d = v.cadena[1] - cam.Position
+				lejos = d.Magnitude > 420 or (d.Magnitude > v.largo * 1.5 + 40 and d:Dot(cam.LookVector) < 0)
+			end
+			if not lejos then
+				actualizar(v, t, dt)
+			elseif (cuadro + orden) % 4 == 0 then
+				actualizar(v, t, dt * 4)
+			end
+		end
 		if #partes > 0 then workspace:BulkMoveTo(partes, marcos, Enum.BulkMoveMode.FireCFrameChanged) end
 	end)
 end
@@ -2059,7 +3270,7 @@ return Monstruos
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="21">
+        <Item class="LocalScript" referent="24">
           <Properties>
             <string name="Name">Principal</string>
             <string name="Source"><![CDATA[--!strict
@@ -2074,6 +3285,9 @@ local Monstruos = require(script.Parent:WaitForChild("Monstruos"))
 local Efectos = require(script.Parent:WaitForChild("Efectos"))
 local Cinematica = require(script.Parent:WaitForChild("Cinematica"))
 local Interfaz = require(script.Parent:WaitForChild("Interfaz"))
+local Ambiente = require(script.Parent:WaitForChild("Ambiente"))
+local T = require(Compartido:WaitForChild("Trayectorias"))
+local yo = Players.LocalPlayer
 
 local remotos = ReplicatedStorage:WaitForChild("Remotos")
 local Accion = remotos:WaitForChild("Accion") :: RemoteEvent
@@ -2082,44 +3296,124 @@ local Evento = remotos:WaitForChild("Evento") :: RemoteEvent
 local pescando = false
 local reducido = false
 local estado = ""
+local datos: any = nil
 
 local function enviar(nombre: string, dato: any?)
 	Accion:FireServer(nombre, dato)
 end
 
-Interfaz.iniciar(enviar, function()
-	enviar(if pescando then "Tirar" else "Lanzar")
+Interfaz.iniciar(enviar, function(zona: string)
+	if pescando then
+		enviar("Tirar")
+	elseif zona == "alimentar" then
+		enviar("Alimentar", "TODO")
+	else
+		enviar("Lanzar")
+	end
 end, Cinematica.saltar, function()
 	reducido = not reducido
 	return reducido
 end)
+Efectos.cargarSonidos()
+Efectos.iniciarPostura()
+Monstruos.alEvolucionar = function(ficha, pos)
+	if ficha == "M" .. yo.UserId then Efectos.sonido("rugido", 0.5) end
+	Efectos.salpicar(pos, 10, 6)
+end
 Monstruos.iniciar()
+task.spawn(Ambiente.iniciar)
+
+local function miParcela(): number?
+	local monstruos = workspace:FindFirstChild("Monstruos")
+	local f = monstruos and monstruos:FindFirstChild("M" .. yo.UserId)
+	return f and f:GetAttribute("Parcela") :: any
+end
+
+-- Al aparecer, la cámara queda detrás del jugador: criatura a la izquierda, camino y océano al frente
+local function encuadrar()
+	local limite = os.clock() + 10
+	while not miParcela() and os.clock() < limite do task.wait(0.1) end
+	local i = miParcela()
+	if not i then return end
+	task.wait(0.25)
+	if workspace.CurrentCamera.CameraType == Enum.CameraType.Scriptable then return end
+	local a = T.aparicion(i)
+	workspace.CurrentCamera.CFrame = CFrame.lookAt((a * CFrame.new(1.5, 8.5, 13)).Position, (a * CFrame.new(0, 3.5, -6)).Position)
+end
+yo.CharacterAdded:Connect(function() task.spawn(encuadrar) end)
+task.spawn(encuadrar)
+
+-- Indicación en el muelle propio: desaparece con la primera captura
+local guia: BasePart? = nil
+local function actualizarGuia()
+	local i = miParcela()
+	local novato = datos and datos.masa == 0 and next(datos.inventario) == nil and datos.renacimientos == 0
+	if novato and i and not guia then
+		local P = Config.PARCELA
+		local aro = Instance.new("Part")
+		aro.Name, aro.Shape = "GuiaPesca", Enum.PartType.Cylinder
+		aro.Anchored, aro.CanCollide, aro.CanTouch, aro.CanQuery, aro.CastShadow = true, false, false, false, false
+		aro.Size, aro.Color, aro.Material, aro.Transparency = Vector3.new(0.15, 7, 7), Color3.fromRGB(110, 240, 250), Enum.Material.Neon, 0.35
+		aro.CFrame = T.parcela(i) * CFrame.new(P.camino, 2.35, P.muelleFin + 7) * CFrame.Angles(0, 0, math.pi / 2)
+		local g = Instance.new("BillboardGui")
+		g.Size, g.StudsOffsetWorldSpace, g.AlwaysOnTop = UDim2.fromOffset(120, 30), Vector3.new(0, 6, 0), true
+		local t = Instance.new("TextLabel")
+		t.Size, t.BackgroundColor3, t.BackgroundTransparency = UDim2.fromScale(1, 1), Color3.fromRGB(20, 28, 66), 0.2
+		t.Font, t.TextSize, t.TextColor3, t.Text = Enum.Font.FredokaOne, 16, Color3.new(1, 1, 1), "Pesca aquí"
+		local u = Instance.new("UICorner")
+		u.Parent = t
+		t.Parent = g
+		g.Parent = aro
+		aro.Parent = workspace
+		guia = aro
+	elseif not novato and guia then
+		guia:Destroy()
+		guia = nil
+	end
+end
+
+task.spawn(function()
+	while true do
+		task.wait(0.2)
+		local c = yo.Character
+		local i = miParcela()
+		local z = ""
+		if c and i then
+			local p = c:GetPivot().Position
+			local radio = Vector3.new(p.X, 0, p.Z).Magnitude
+			local lleno = datos ~= nil and next(datos.inventario) ~= nil
+			if radio >= Config.PESCA_RADIO_MIN and radio <= Config.PESCA_RADIO_MAX then
+				z = "pescar"
+			elseif lleno and (estado == "Oceano" or (p - T.parcela(i).Position).Magnitude < 72) then
+				z = "alimentar"
+			end
+		end
+		Interfaz.zona(z)
+	end
+end)
 
 local eventos: { [string]: (any) -> () } = {
 	Mensaje = function(t) Interfaz.mensaje(t) end,
 	Estado = function(e)
-		estado = e.estado
+		estado, datos = e.estado, e
 		if estado == "Batalla" then
 			pescando = false
-			Efectos.quitarBoya()
-			Interfaz.pesca("PESCAR", "normal")
+			Interfaz.pesca(nil)
 		end
 		Interfaz.estado(e)
+		actualizarGuia()
 	end,
 	Lanzado = function()
 		pescando = true
-		Efectos.lanzarBoya()
 		Interfaz.pesca("Espera...", "espera")
 	end,
 	Pica = function()
 		if not pescando then return end
-		Efectos.hundirBoya()
 		Interfaz.pesca("¡TIRA!", "alerta")
 	end,
 	Captura = function(d)
 		pescando = false
-		Efectos.quitarBoya()
-		Interfaz.pesca("PESCAR", "normal")
+		Interfaz.pesca(nil)
 		if d.ok then
 			local pez = Peces.catalogo()[d.id]
 			local r = Config.RAREZAS[pez.rareza]
@@ -2128,17 +3422,30 @@ local eventos: { [string]: (any) -> () } = {
 			Interfaz.mensaje(d.texto)
 		end
 	end,
-	Comer = function(d) Efectos.comer(d.ficha, d.desde, d.peces) end,
+	Boya = function(d) Efectos.boya(d) end,
+	Comer = function(d)
+		local m = workspace:FindFirstChild("Monstruos")
+		local f = m and m:FindFirstChild(d.ficha)
+		local dentro = f and f:GetAttribute("Estado") == "Acuario"
+		Efectos.comer(d.ficha, d.desde, d.peces, if f and dentro then f:GetAttribute("Parcela") :: any else nil)
+	end,
 	Mutacion = function(m)
 		if m ~= "" then Interfaz.mensaje("🧬 ¡Mutación: " .. m .. "!", if m == "Quimera" then Config.COLOR_QUIMERA else Config.ELEMENTOS[m].color) end
 	end,
 	Escape = function(e)
-		local mio = e.dueno == Players.LocalPlayer.UserId
-		-- Los demás también ven la escena, salvo si pelean, pescan o quitaron el movimiento
-		local ver = mio or (estado ~= "Batalla" and not pescando and not reducido)
-		if ver then Interfaz.modoCine(true) end
-		Interfaz.mensaje("🌊 ¡El monstruo de " .. e.nombre .. " está rompiendo su acuario!")
-		Cinematica.escape(e, ver, reducido, function() Interfaz.modoCine(false) end)
+		Cinematica.efectos(e, reducido)
+		local function mirar()
+			Interfaz.modoCine(true)
+			Cinematica.camara(e, reducido, function() Interfaz.modoCine(false) end)
+		end
+		if e.dueno == yo.UserId then return mirar() end
+		-- A los demás no se les quita el control: la ven desde su sitio o eligen la cámara
+		Interfaz.mensaje("🌊 ¡La criatura de " .. e.nombre .. " está rompiendo su acuario!")
+		if estado ~= "Batalla" and not pescando then
+			Interfaz.alVer = mirar
+			Interfaz.ofrecerFuga(true)
+			task.delay(Config.ESCAPE.impacto, function() Interfaz.ofrecerFuga(false) end)
+		end
 	end,
 	Reto = function(d) Interfaz.reto(d) end,
 	BatallaInicio = function(d) Interfaz.batallaInicio(d) end,
@@ -2159,7 +3466,7 @@ enviar("Listo")
       </Item>
     </Item>
   </Item>
-  <Item class="Workspace" referent="22">
+  <Item class="Workspace" referent="25">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-200</float>

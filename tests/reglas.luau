@@ -40,14 +40,30 @@ local function media(s) local t = 0 for i = 0, 9999 do t += R.rareza(i / 10000, 
 assert(media(0.6) > media(0))
 -- El escape es continuo (sin saltos bruscos) y enlaza con acuario y océano
 for i = 1, C.PARCELAS do
-	local ant = T.escape(i, i, 100, 100)
-	assert((ant - T.acuario(i, 100)).Magnitude < 0.1)
-	for k = 1, 960 do
-		local p = T.escape(i, i, 100, 100 + k / 100)
+	local ant = T.escape(i, i, 100, 100, 40)
+	assert((ant - T.acuario(i, 100, 40)).Magnitude < 0.1)
+	for k = 1, 1600 do
+		local p = T.escape(i, i, 100, 100 + k / 100, 40)
 		assert((p - ant).Magnitude < 3, `salto en t={k / 100}: {(p - ant).Magnitude}`)
 		ant = p
 	end
-	assert((ant - T.oceano(i, 109.6)).Magnitude < 1)
+	assert((ant - T.oceano(i, 116)).Magnitude < 1)
+end
+-- Cada muelle tiene zona válida de pesca y queda dentro del alcance para volver a alimentar
+for i = 1, C.PARCELAS do
+	local P = C.PARCELA
+	for z = P.muelleFin + 4, P.muelleInicio, 4 do
+		local p = (T.parcela(i) * CF.new(P.camino, 0, z)).Position
+		local r = roblox.Vector3.new(p.X, 0, p.Z).Magnitude
+		assert(r >= C.PESCA_RADIO_MIN and r <= C.PESCA_RADIO_MAX, `muelle {i} z={z}: radio {r}`)
+	end
+	assert((T.aparicion(i).Position - T.parcela(i).Position).Magnitude < 72)
+	for _, l in { 10, 20, 42 } do -- la trayectoria base no toca el cristal
+		for t = 0, 60, 0.5 do
+			local p = T.acuario(i, t, l)
+			assert((p - T.dentroAcuario(i, p, 2)).Magnitude < 0.01)
+		end
+	end
 end
 -- Ritmo: lances necesarios (sin suerte) para poder romper el acuario
 local mediaMasa, peso = 0, 0
